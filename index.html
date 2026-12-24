@@ -36900,7 +36900,7 @@ function applyDecision(R,dec){
   return out.map(r=>{const c={...r};delete c.fresh;return c})}
 function askReconcile(R){
   return new Promise(resolve=>{
-    const dec={x:"keep",w:"keep",diff:"excel"};
+    const dec={x:"keep",w:"keep",diff:R.wordNewer?"word":"excel"};
     const base=R.common.length+R.freshX.length+R.freshW.length;
     const ov=document.createElement("div");ov.className="modal";ov.id="reconModal";ov.style.alignItems="center";
     const card=document.createElement("div");card.className="modal-card";card.style.borderRadius="18px";ov.append(card);
@@ -36944,7 +36944,7 @@ async function loadFromFiles(mem){
       if(snap.length){
         if(!confirm(`ফোল্ডারে Excel ও Word ফাইল পাওয়া যাচ্ছে না। শেষ ব্যাকআপে ${snap.length}টি রেকর্ড আছে।\n\nOK চাপলে ব্যাকআপ থেকে ফাইল দুটি আবার তৈরি হবে। Cancel চাপলে কিছুই লেখা হবে না।`))throw Error("missing");
         xs=snap;ds=null}}
-    const R=reconcile(xs,ds);
+    const R=reconcile(xs,ds);R.wordNewer=!!(xf&&df&&df.lastModified>xf.lastModified+5000);
     const interrupted=!!localStorage.getItem("pw");
     const dec=await decide(R,interrupted);
     let next=applyDecision(R,dec);
@@ -36954,7 +36954,7 @@ async function loadFromFiles(mem){
     RECORDS=next;setBase(next);FS.loaded=true;FS.readFail=false;FS.err="";
     FS.lm={x:xf?xf.lastModified:0,d:df?df.lastModified:0};
     renderRecords();refreshSerial();renderBin();
-    if(changed)await pushNow();
+    if(changed){await pushNow();tgQueue()}
     renderBanner();renderFileStatus();return true
   }catch(e){
     FS.readFail=true;
@@ -37384,11 +37384,13 @@ async function mergeFiles(files){
     catch(err){bad.push(`${f.name} (${fileErrText(err)})`)}}
   incoming.forEach(r=>{r.previousDate=fixOldDate(r.previousDate);r.newDate=fixOldDate(r.newDate)});
   const byId=new Map(RECORDS.map(r=>[r.id,r])),byKey=new Map(RECORDS.map(r=>[recKey(r),r]));
-  const add=[],upd=[],seen=new Set();let same=0;
+  const add=[],upd=[],edited=[],seen=new Set();let same=0;
   for(const inc of incoming){
     const key=recKey(inc);let cur=inc.id?byId.get(inc.id):null;if(!cur)cur=byKey.get(key);
-    if(cur){const differs=fields.some(k=>(cur[k]||"")!==(inc[k]||""));if(differs&&(inc.updated||0)>(cur.updated||0))upd.push([cur,inc]);else same++;continue}
+    if(cur){const differs=fields.some(k=>(cur[k]||"")!==(inc[k]||""));if(differs&&(inc.updated||0)>(cur.updated||0))upd.push([cur,inc]);else if(differs&&!inc.updated&&inc.id===cur.id)edited.push([cur,inc]);else same++;continue}
     if(seen.has(key)){same++;continue}seen.add(key);add.push(inc)}
+  if(edited.length){
+    if(confirm(`${edited.length}টি রেকর্ডের লেখা ফাইলে আলাদা:\n${edited.slice(0,8).map(([c])=>(c.husband||"—")+" ও "+(c.wife||"—")).join("\n")}\n\nOK = ফাইলের লেখা নেওয়া হবে (Word-এ সংশোধন করে থাকলে)\nCancel = অ্যাপের লেখা থাকবে`))edited.forEach(([c,i])=>upd.push([c,{...i,updated:Date.now()}]));else same+=edited.length}
   if(!add.length&&!upd.length){alert((bad.length?"পড়া যায়নি:\n"+bad.join("\n")+"\n\n":"")+(incoming.length?`সব ${same}টি রেকর্ড আগে থেকেই আছে। নতুন কিছু যোগ হয়নি।`:"ফাইলে কোনো রেকর্ড পাওয়া যায়নি।"));return}
   const msg=`${files.length}টি ফাইল থেকে:\n• নতুন যোগ হবে: ${add.length}টি\n• নতুনতর তথ্যে হালনাগাদ: ${upd.length}টি\n• আগে থেকেই ছিল: ${same}টি`+(DATE_FIXED?`\n• ${DATE_FIXED}টি তারিখের দুই অঙ্কের সাল চার অঙ্কে করা হবে (যেমন ২৫ → ২০২৫)`:"")+(bad.length?"\n\nপড়া যায়নি:\n"+bad.join("\n"):"")+"\n\nএগিয়ে যাবেন? (কোনো রেকর্ড মুছবে না)";
   if(!confirm(msg))return;
