@@ -202,7 +202,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
 
 <h3>টেলিগ্রামে Word ফাইল</h3>
 <p class="muted">রেকর্ড সংরক্ষণ করলে পুরো রেজিস্টারের Word ফাইল নিজে আপনার টেলিগ্রামে চলে যাবে। আগে টেলিগ্রামে নিজের bot খুলে <strong>Start</strong> চাপুন।</p>
-<div class="field" style="max-width:420px"><label for="tgToken">Bot-এর Token (কাউকে দেবেন না)</label><input id="tgToken" type="password" autocomplete="off" placeholder="BotFather থেকে পাওয়া Token বসান"></div>
+<div class="field" style="max-width:420px"><label for="tgToken">Bot-এর Token (কাউকে দেবেন না)</label><input id="tgToken" type="text" spellcheck="false" style="-webkit-text-security:disc" autocomplete="off" placeholder="BotFather থেকে পাওয়া Token বসান"></div>
 <p class="muted" id="tgStatus"></p>
 <div class="actions">
 <button class="primary" id="tgConnect" type="button">সংযোগ করুন</button>
@@ -37496,7 +37496,9 @@ async function tgSend(){
   }catch(e){TG.err=e.message}
   TG.busy=false;tgRender()}
 $("tgConnect").onclick=async()=>{
-  const token=$("tgToken").value.trim();if(!token){alert("আগে Token বসান।");return}
+  const raw=$("tgToken").value.trim();if(!raw){alert("আগে Token বসান।");return}
+  const token=(toEn(raw).match(/\d{6,12}:[A-Za-z0-9_-]{30,}/)||[])[0];
+  if(!token){alert("Token পুরোটা বসেনি।\n\nপুরো Token দেখতে এমন: প্রথমে কয়েকটি সংখ্যা, তারপর : চিহ্ন, তারপর লম্বা অক্ষর।\n\nBotFather-এর পুরো মেসেজটি কপি করে এখানে বসালেও চলবে।");return}
   try{
     const ups=await tgApi(token,"getUpdates");
     const m=ups.map(u=>u.message).filter(x=>x&&x.chat&&x.chat.type==="private").pop();
