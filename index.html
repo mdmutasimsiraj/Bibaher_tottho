@@ -59,6 +59,14 @@ input.search{border:2px solid #23965a;margin:0 0 14px}
 .record>*{grid-column:2}.record>.pg{grid-column:1;grid-row:1/span 5;border-right:2px solid #e3a9a3;color:var(--red);font-weight:700;font-size:14px}
 .record .meta{margin:4px 0}.record-actions{margin-top:6px}
 @media(max-width:520px){.record{grid-template-columns:1fr}.record>*,.record>.pg{grid-column:1;grid-row:auto;border:0}}
+/* v33: ফোনে নিচে বোতাম */
+@media(max-width:620px){.tabs{position:fixed!important;left:0;right:0;bottom:0;top:auto!important;margin:0;gap:4px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);z-index:800!important}.tabs .tab{min-height:56px!important;font-size:12px}main{padding-bottom:110px;margin-top:12px}header{padding:14px 12px}header p{display:none}#toast{bottom:90px}.panel h2{display:none}#entry #formTitle{display:block}}
+/* v32: গোছানো সাজ */
+.tabs{display:grid!important;grid-template-columns:repeat(4,1fr);overflow:visible}.tabs .tab{white-space:normal;line-height:1.3;padding:8px 4px;font-size:14px;min-width:0}
+.tabs .tab::before{display:block;font-size:20px}.tab[data-tab=entry]::before{content:"➕"}.tab[data-tab=records]::before{content:"📋"}.tab[data-tab=report]::before{content:"📊"}.tab[data-tab=files]::before{content:"📁"}
+#marriageForm .section{border:1px solid var(--line);border-radius:14px;padding:14px 14px 2px;margin-bottom:14px}#marriageForm .two-col{border:0;padding:0;margin:0}
+#marriageForm h3{background:var(--mint);border-radius:8px;padding:8px 12px;margin-top:0}
+.fold{border:1px solid var(--line);border-radius:14px;margin:10px 0;padding:0 14px}.fold summary{cursor:pointer;font-weight:700;color:#175b37;padding:15px 0}.fold[open]{padding-bottom:14px}.fold[open] summary{border-bottom:1px solid var(--line);margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -36524,7 +36532,7 @@ const prev=existing.find(x=>x.id===id);const rec={...vals,id,created:(prev&&prev
 const i=RECORDS.findIndex(x=>x.id===id);if(i>=0)RECORDS[i]=rec;else RECORDS.push(rec);
 clearForm();renderRecords();liveDup();
 const r=await pushNow();tgQueue();
-toast(r.ok?"রেকর্ড সংরক্ষণ হয়েছে ✓ · Excel ও Word-এ জমা হয়েছে":(HAS_DIR?"⚠ রেকর্ড অ্যাপে আছে, কিন্তু ফাইলে লেখা যায়নি: "+r.err:"রেকর্ড যোগ হয়েছে। ⚠ এই ব্রাউজারে ফাইলে জমা হয় না। ওপরের বার্তা দেখুন"))}
+toast(r.ok?"রেকর্ড সংরক্ষণ হয়েছে ✓ · Excel ও Word-এ জমা হয়েছে":(HAS_DIR?"⚠ রেকর্ড অ্যাপে আছে, কিন্তু ফাইলে লেখা যায়নি: "+r.err:"রেকর্ড এই ফোনে সংরক্ষণ হয়েছে ✓"))}
 function values(){const o={};fields.forEach(k=>o[k]=$(k).value.trim());return o}
 $("resetBtn").onclick=clearForm;
 function toEn(s){return String(s??"").replace(/[\u09E6-\u09EF]/g,c=>String(c.charCodeAt(0)-0x09E6))}
@@ -36564,7 +36572,11 @@ function applyFilters(list){
   else if(sort==="name")out.sort((a,b)=>String(a.husband||"").localeCompare(String(b.husband||""),"bn"));
   return out}
 async function currentList(){return applyFilters(await all())}
-async function renderRecords(){const list=await all(),filtered=applyFilters(list);const qt=searchTokens($("search").value);refreshExtras(list);$("count").textContent=`মোট ${list.length}টি · দেখানো হচ্ছে ${filtered.length}টি`+(APPROX?" · হুবহু মেলেনি, কাছাকাছি ফলাফল":"");const root=$("recordList");root.replaceChildren();if(!filtered.length){root.innerHTML='<p class="muted">কোনো রেকর্ড পাওয়া যায়নি।</p>';return}let last=null;const grouped=$("sortBy").value==="book";
+/* মোবাইলে (ফোল্ডার-সুবিধা না থাকলে) রেকর্ড এই ফোনের ব্রাউজারে রাখা হয় */
+let localReady=false;
+function localSave(){if(HAS_DIR||!localReady)return true;try{localStorage.setItem("bibaherRecords",JSON.stringify(RECORDS));return true}catch(_){alert("⚠ ফোনে রেকর্ড জমা হয়নি। এখনই Word নামিয়ে রাখুন।");return false}}
+function localLoad(){if(HAS_DIR)return;try{const t=localStorage.getItem("bibaherRecords");if(t){const l=JSON.parse(t);if(Array.isArray(l))RECORDS=l}localReady=true}catch(_){alert("⚠ ফোনে রাখা রেকর্ড পড়া যায়নি। টেলিগ্রাম বা Word ফাইল থেকে আনুন।")}}
+async function renderRecords(){localSave();const list=await all(),filtered=applyFilters(list);const qt=searchTokens($("search").value);refreshExtras(list);$("count").textContent=`মোট ${list.length}টি · দেখানো হচ্ছে ${filtered.length}টি`+(APPROX?" · হুবহু মেলেনি, কাছাকাছি ফলাফল":"");const root=$("recordList");root.replaceChildren();if(!filtered.length){root.innerHTML='<p class="muted">কোনো রেকর্ড পাওয়া যায়নি।</p>';return}let last=null;const grouped=$("sortBy").value==="book";
 filtered.forEach(x=>{const bk=String(x.book||"").trim();if(grouped&&bk!==last){last=bk;const g=filtered.filter(r=>String(r.book||"").trim()===bk),h3=document.createElement("div"),n=document.createElement("b"),s=document.createElement("span");h3.className="book-h";n.textContent=bk?"বহি "+bk:"বহি নং নেই";s.textContent=`${toBn(g.length)}টি রেকর্ড, ফি ${money(g.reduce((t,r)=>t+feeOf(r),0))}`;h3.append(n,s);root.append(h3)}
 const card=document.createElement("div");card.className="record";const title=document.createElement("strong");hl(title,x.husband||"—",qt);title.append(" ও ");hl(title,x.wife||"—",qt);
 const mk=items=>{if(!items.some(i=>i[1]))return null;const d=document.createElement("div");d.className="meta";items.forEach(([l,v],i)=>{if(i)d.append(" · ");d.append(l+": ");hl(d,v||"—",qt)});return d};
@@ -37304,7 +37316,7 @@ function checkBackupBanner(){renderBanner()}
 function renderBanner(){
   const box=$("backupBanner");if(!box)return;
   let msg="",btn=null;
-  if(!HAS_DIR){msg="এই ব্রাউজারে ফাইলে সরাসরি জমা হয় না। কম্পিউটারে Chrome বা Edge ব্যবহার করুন। এখানের রেকর্ড শুধু এই পেজেই আছে, পেজ বন্ধ করলে হারাবে।";if(FS.dirty&&RECORDS.length)btn=["Excel ও Word নামান",downloadBoth]}
+  if(!HAS_DIR){msg="রেকর্ড এই ফোনের ব্রাউজারে জমা থাকে। ব্রাউজারের ডাটা মুছলে হারাবে, তাই টেলিগ্রাম চালু রাখুন বা ফাইল নামিয়ে রাখুন।";if(FS.dirty&&RECORDS.length)btn=["Excel ও Word নামান",downloadBoth]}
   else if(!FS.dir){msg="Word ও Excel ফাইলের ফোল্ডার ঠিক করা হয়নি। ঠিক না করলে রেকর্ড কোথাও জমা হবে না।";btn=["ফোল্ডার বাছুন",linkFolder]}
   else if(FS.needPerm){msg="ফাইল খুলতে একবার অনুমতি দিন।";btn=["অনুমতি দিন",grantPerm]}
   else if(FS.readFail){msg="⚠ "+FS.err;btn=["আবার পড়ুন",()=>loadFromFiles()]}
@@ -37316,7 +37328,7 @@ function renderBanner(){
 function renderFileStatus(){try{renderDir2()}catch(_){}
   const el=$("fileStatus");if(!el)return;
   let t;
-  if(!HAS_DIR)t="⚠ এই ব্রাউজারে ফোল্ডারে সরাসরি জমা হয় না। কম্পিউটারের Chrome বা Edge-এ খুলুন। এখন রেকর্ড শুধু এই পেজে আছে; নিচের বাটনে Excel ও Word নামিয়ে রাখুন।";
+  if(!HAS_DIR)t="রেকর্ড এই ফোনের ব্রাউজারে জমা থাকে। নিচের বাটনে Excel ও Word নামিয়ে রাখুন।";
   else if(!FS.dir)t="ফোল্ডার এখনও ঠিক করা হয়নি।";
   else{t=`ফোল্ডার: "${FS.dir.name}" · ফাইল: ${X_NAME}, ${D_NAME} ও ${P_NAME}`;if(FS.pdfErr)t+=" · ⚠ PDF ব্যাকআপ হয়নি ("+FS.pdfErr+")";
     if(FS.needPerm)t+=" · অনুমতি দরকার";
@@ -37471,6 +37483,34 @@ $("tgOff").onclick=()=>{if(!confirm("টেলিগ্রামে আর ফ�
 $("tgGetData").onclick=async()=>{if(!tgReady()){alert("আগে ফোল্ডার বাছুন বা অনুমতি দিন।");return}await tgSync();if(TG.err)alert(TG.err)};
 window.addEventListener("online",tgSend);setInterval(tgSend,60000);tgRender();
 
+/* অপশনগুলো ভাঁজ করা ঘরে সাজানো */
+function makeFold(title,nodes,open){const d=document.createElement("details"),m=document.createElement("summary");d.className="fold";d.open=!!open;m.textContent=title;nodes[0].before(d);d.append(m,...nodes);return d}
+(()=>{const icons=[["রিসাইকেল","♻️"],["দ্বিতীয়","💾"],["রেকর্ড মুছবেন","🗑️"],["পুরোনো","📥"],["নিজের কাছে","⬇️"],["টেলিগ্রাম","✈️"],["বহির পৃষ্ঠা","📘"],["সংখ্যা","🔢"]];
+  const folds=[...$("files").querySelectorAll(":scope>h3")].map(h=>{const nodes=[];for(let n=h.nextElementSibling;n&&n.tagName!=="H3";n=n.nextElementSibling)nodes.push(n);const t=h.textContent;h.remove();const ic=(icons.find(i=>t.startsWith(i[0]))||[,"•"])[1];return{t,d:makeFold(ic+" "+t,nodes)}});
+  ["টেলিগ্রাম","পুরোনো","নিজের কাছে","দ্বিতীয়","বহির পৃষ্ঠা","সংখ্যা","রিসাইকেল","রেকর্ড মুছবেন"].forEach(k=>{const f=folds.find(x=>x.t.startsWith(k));if(f)$("files").append(f.d)});
+  if(!HAS_DIR){const a=$("pickDir").parentNode;[a,a.nextElementSibling,$("files").querySelector(":scope>.notice"),$("marriageForm").querySelector(":scope>.notice"),$("records").querySelector(":scope>.notice")].forEach(n=>n&&n.classList.add("hidden"))}
+  const fl=$("records").querySelector(".filters");if(fl)makeFold("🔎 সাজান ও ফিল্টার",[fl])})();
+/* সহজে লেখার সুবিধা */
+(()=>{
+  const form=$("marriageForm"),KEY="bibaherDraft";
+  $("files").querySelectorAll(":scope>.notice").forEach(n=>n.classList.add("hidden"));
+  [form.querySelector(":scope>.notice"),$("records").querySelector(":scope>.notice")].forEach(n=>n&&n.classList.add("hidden"));
+  const same=document.createElement("button");same.type="button";same.className="secondary";same.textContent="🏠 স্বামীর ঠিকানাই বসান";
+  same.onclick=()=>{const v=$("husbandAddress").value;if(!v.trim()){toast("আগে স্বামীর ঠিকানা লিখুন");return}$("wifeAddress").value=v;$("wifeAddress").dispatchEvent(new Event("change",{bubbles:true}));keep()};
+  $("wifeAddress").parentNode.append(same);
+  form.addEventListener("keydown",e=>{if(e.key!=="Enter"||e.defaultPrevented||e.target.tagName!=="INPUT")return;e.preventDefault();
+    const l=[...form.querySelectorAll("input:not([type=hidden]),textarea")],n=l[l.indexOf(e.target)+1];if(n)n.focus()});
+  let touched=false;
+  function keep(){try{const v=values();v.recordId=$("recordId").value;localStorage.setItem(KEY,JSON.stringify(v))}catch(_){}}
+  form.addEventListener("input",()=>{touched=true;keep()});form.addEventListener("change",keep);
+  form.addEventListener("click",e=>{if(e.target.closest(".today,#bookWarn button"))setTimeout(()=>{touched=true;keep()},0)});
+  window.addEventListener("pagehide",()=>{if(touched)keep()});
+  form.addEventListener("reset",()=>{touched=false;try{localStorage.removeItem(KEY)}catch(_){}});
+  setTimeout(()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||"null");if(!d||touched||$("husband").value||$("wife").value||$("recordId").value)return;
+    fields.forEach(k=>{if(d[k]!==undefined)$(k).value=d[k]});
+    if(d.recordId){$("recordId").value=d.recordId;$("formTitle").textContent="রেকর্ড সম্পাদনা";$("saveBtn").textContent="পরিবর্তন সংরক্ষণ"}
+    touched=true;toast("আগের অসম্পূর্ণ লেখা ফিরিয়ে আনা হয়েছে")}catch(_){}},1200);
+})();
 let EXIT_OK=false;
 // ট্যাব/উইন্ডো বন্ধ, রিলোড বা পেজ ছাড়ার সময় সবসময় ব্রাউজারের নিশ্চিতকরণ চাইবে
 window.addEventListener("beforeunload",e=>{if(EXIT_OK)return;e.preventDefault();e.returnValue=""});
@@ -37490,6 +37530,7 @@ $("exitYes").addEventListener("click",()=>{
   setTimeout(()=>{if(!window.closed){document.body.innerHTML='<div style="font-family:sans-serif;text-align:center;margin-top:20vh"><h2>অ্যাপ বন্ধ করা হয়েছে</h2><p>এখন এই ট্যাব/উইন্ডো বন্ধ করতে পারেন।</p><button onclick="location.reload()" style="padding:10px 18px;font-size:16px">আবার খুলুন</button></div>'}},300)});
 setInterval(()=>{if(FS.dirty&&HAS_DIR&&FS.dir&&FS.loaded&&!FS.readFail&&!FS.writing)pushNow()},8000);
 async function initStore(){
+  localLoad();try{if(!HAS_DIR&&navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(_){}
   try{FS.dir=(await hGet("dir"))||null}catch(_){}
   try{FS.dir2=(await hGet("dir2"))||null}catch(_){}
   if(FS.dir){if(await fsPerm(false))await loadFromFiles();else FS.needPerm=true}
