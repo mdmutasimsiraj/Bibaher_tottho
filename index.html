@@ -37597,19 +37597,11 @@ function anyGuess(h){const t=String(h).toLowerCase(),w=/স্ত্রী|ক�
   if(/নাম|name/.test(t)||w||m)return w&&!m?"wife":m&&!w?"husband":"husband|wife";return""}
 async function anyRows(file){
   const buf=await file.arrayBuffer(),n=file.name.toLowerCase();
-  const convertLegacy=v=>{
-    const s=String(v??"").trim();
-    if(!s||/[\\u0980-\\u09FF]/.test(s)||typeof window.bijoyToUni!=="function")return s;
-    // Bijoy text commonly mixes lower/upper-case Latin letters (e.g. mvjvDwlb).
-    const likely=/[a-z][A-Z]|[A-Z][a-z].*[vwx]|[†‡ˆ‰©¨ª«¯š›¶×Ëæƒ®³²µ¶]/.test(s);
-    return likely?window.bijoyToUni(s):s;
-  };
-  if(n.endsWith(".xlsx"))return(await readXlsx(buf)).map(r=>Array.from(r,v=>convertLegacy(v)));
+  if(n.endsWith(".xlsx"))return(await readXlsx(buf)).map(r=>Array.from(r,v=>{const s=String(v??"").trim();return window.bijoyLooksLike&&window.bijoyLooksLike(s)?window.bijoyToUni(s):s}));
   if(!n.endsWith(".docx"))throw Error("শুধু .docx বা .xlsx চলবে। .doc ফাইল হলে Word-এ Save As করে Word Document বানান।");
-  const zip=await JSZip.loadAsync(buf),xml=await zip.file("word/document.xml").async("string");
-  const rows=[];byTag(parseXml(xml),"tbl").forEach(t=>byTag(t,"tr").forEach(tr=>rows.push(byTag(tr,"tc").map(tc=>byTag(tc,"p").map(p=>Array.from(p.getElementsByTagName("*")).map(x=>x.localName==="t"?x.textContent:x.localName==="br"?"\\n":"").join("")).join("\\n").split("\\n").map(v=>convertLegacy(v.trim())).filter(Boolean).join("\\n")))));
+  const zip=await JSZip.loadAsync(buf),xml=await zip.file("word/document.xml").async("string"),styles=zip.file("word/styles.xml")?await zip.file("word/styles.xml").async("string"):"";
+  const rows=[];byTag(parseXml(xml),"tbl").forEach(t=>byTag(t,"tr").forEach(tr=>rows.push(byTag(tr,"tc").map(tc=>byTag(tc,"p").map(p=>{const s=Array.from(p.getElementsByTagName("*")).map(x=>x.localName==="t"?x.textContent:x.localName==="br"?"\n":"").join("");return window.bijoyLooksLike&&window.bijoyLooksLike(s)?window.bijoyToUni(s):s}).join("\n").split("\n").map(v=>v.trim()).filter(Boolean).join("\n")))));
   if(!rows.length)throw Error("ফাইলে কোনো টেবিল নেই।");return rows}
-
 function anyOpen(rows){
   rows=rows.filter(r=>r.some(Boolean));const cols=Math.max(0,...rows.map(r=>r.length));
   const hi=rows.slice(0,6).findIndex(r=>r.filter(c=>anyGuess(c)&&c.length<40).length>=2);
@@ -37733,6 +37725,7 @@ window.bijoyToUni=function(s){
   return o.replace(/\u09CD{2,}/g,"\u09CD").replace(/\u09C7\u09BE/g,"\u09CB").replace(/\u09C7\u09D7/g,"\u09CC");
 };
 const looks=t=>!/[\u0980-\u09FF]/.test(t)&&(/[†‡ˆ‰©¨ª«¯š›¶×Ëæƒ®]/.test(t)||/[a-z][A-Z]|[A-Za-z]v(\s|$)|(^|\s)w[A-Za-z]/.test(t));
+window.bijoyLooksLike=looks;
 document.addEventListener("paste",e=>{
   const el=e.target,cb=e.clipboardData;
   if(!cb||!el.matches||!el.matches("input[type=text],input:not([type]),input[type=search],textarea"))return;
