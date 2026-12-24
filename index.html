@@ -74,7 +74,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
 <body>
 <header><button id="exitBtn" class="exit-btn" type="button">⏻ প্রস্থান</button><h1>বিবাহের তথ্য</h1><p>বিবাহ রেজিস্টার · ডিজিটাল তথ্য সংরক্ষণ</p><div class="status" id="connection">সংযোগ পরীক্ষা হচ্ছে…</div></header>
 <main>
-<input class="search" id="search" type="search" autocomplete="off" placeholder="🔍 খুঁজুন: নাম, পিতার নাম, ঠিকানা, সাল ক্রমিক, বহি নম্বর…">
+<input class="search" id="search" type="search" autocomplete="off" placeholder="🔎 উন্নত স্মার্ট সার্চ: নাম, পিতার নাম, ঠিকানা, বহি ৫, পৃষ্ঠা ১২…">
 <nav class="tabs">
 <button class="tab active" data-tab="entry">নতুন রেকর্ড</button>
 <button class="tab" data-tab="records">রেজিস্টার</button>
@@ -144,7 +144,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
 <button class="primary" id="oldWordBtn" type="button">📥 পুরোনো Word থেকে রেকর্ড আনুন</button>
 <button class="quiet" id="clearFilters">ফিল্টার মুছুন</button>
 </div>
-<div class="stat" id="count">০টি রেকর্ড</div>
+<div class="actions" style="margin:0 0 10px"><button class="secondary" id="changeHistoryBtn" type="button">🕘 পরিবর্তনের ইতিহাস</button></div><p class="muted">স্মার্ট সার্চে বাংলা/ইংরেজি নাম, কাছাকাছি বানান, বহি/পৃষ্ঠা/ক্রমিক নম্বর এবং তারিখ দিয়ে খুঁজুন।</p><div class="stat" id="count">০টি রেকর্ড</div>
 <div id="recordList"></div>
 </section>
 
@@ -222,7 +222,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
 </main>
 <footer>বিবাহের তথ্য · ব্যক্তিগত তথ্য সুরক্ষিত রাখুন এবং নিয়মিত ব্যাকআপ নিন</footer>
 <div id="exitConfirm" class="modal hidden" style="align-items:center"><div class="modal-card" style="border-radius:18px;max-width:420px"><h3>অ্যাপ থেকে বের হবেন?</h3><p id="exitMsg">আপনি কি সত্যিই অ্যাপ থেকে বের হতে চান?</p><div class="actions"><button class="danger" id="exitYes" type="button">হ্যাঁ, বের হব</button><button class="primary" id="exitNo" type="button">না, থাকব</button></div></div></div>
-<div id="detail" class="modal hidden"><div class="modal-card"><h3 id="detailTitle"></h3><div id="detailBody"></div><div class="actions"><button class="primary" id="detailEdit">সম্পাদনা</button><button class="secondary" id="detailWord">Word</button><button class="quiet" id="detailClose">বন্ধ</button></div></div></div>
+<div id="historyModal" class="modal hidden"><div class="modal-card" style="max-height:85vh;overflow:auto"><h3>পরিবর্তনের ইতিহাস</h3><p class="muted">সর্বশেষ ১০০টি সংরক্ষণ ও সম্পাদনার তথ্য।</p><div id="historyList"></div><div class="actions"><button class="quiet" id="historyClose" type="button">বন্ধ</button></div></div></div><div id="detail" class="modal hidden"><div class="modal-card"><h3 id="detailTitle"></h3><div id="detailBody"></div><div class="actions"><button class="primary" id="detailEdit">সম্পাদনা</button><button class="secondary" id="detailWord">Word</button><button class="quiet" id="detailClose">বন্ধ</button></div></div></div>
 <datalist id="dlFathers"></datalist><datalist id="dlBook"></datalist><datalist id="dlFee"></datalist>
 <div id="toast"></div>
 <div id="printArea"></div>
@@ -36516,6 +36516,45 @@ function autoSlashDate(el){
 ["previousDate","newDate","dateFrom","dateTo"].forEach(id=>{const el=$(id);if(el)autoSlashDate(el)});
 let saving=false;
 $("marriageForm").onsubmit=async e=>{e.preventDefault();if(saving)return;saving=true;try{await saveRecord()}finally{saving=false}};
+
+// স্বয়ংক্রিয় স্থানীয় ব্যাকআপ ও পরিবর্তনের ইতিহাস
+const AUTO_BACKUP_KEY="bibaherAutoBackupV1", CHANGE_LOG_KEY="bibaherChangeLogV1";
+function writeAutoBackup(){
+  try{
+    const payload={savedAt:Date.now(),records:RECORDS};
+    localStorage.setItem(AUTO_BACKUP_KEY,JSON.stringify(payload));
+    localStorage.setItem("bibaherAutoBackupDate",String(Date.now()));
+    return true;
+  }catch(e){console.warn("Auto backup failed",e);return false}
+}
+function addChangeLog(action,rec){
+  try{
+    const log=JSON.parse(localStorage.getItem(CHANGE_LOG_KEY)||"[]");
+    log.unshift({at:Date.now(),action,husband:rec.husband||"",wife:rec.wife||"",serial:rec.serial||"",book:rec.book||""});
+    localStorage.setItem(CHANGE_LOG_KEY,JSON.stringify(log.slice(0,100)));
+  }catch(e){console.warn("Change history failed",e)}
+}
+function renderChangeHistory(){
+  const root=$("historyList");root.replaceChildren();
+  let log=[];try{log=JSON.parse(localStorage.getItem(CHANGE_LOG_KEY)||"[]")}catch(_){}
+  if(!log.length){const p=document.createElement("p");p.className="muted";p.textContent="এখনও কোনো পরিবর্তনের ইতিহাস নেই।";root.append(p)}
+  log.forEach(item=>{
+    const row=document.createElement("div");row.className="record";
+    const name=document.createElement("strong");name.textContent=(item.husband||"—")+" ও "+(item.wife||"—");
+    const info=document.createElement("div");info.className="meta";
+    info.textContent=(item.action==="edit"?"সম্পাদনা করা হয়েছে":"নতুন রেকর্ড সংরক্ষণ")+
+      " · "+new Date(item.at).toLocaleString("bn-BD")+
+      " · বহি "+(item.book||"—")+" · ক্রমিক "+(item.serial||"—");
+    row.append(name,info);root.append(row);
+  });
+  const backup=(()=>{try{return JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY)||"null")}catch(_){return null}})();
+  const note=document.createElement("p");note.className="notice";
+  note.textContent=backup?"সর্বশেষ স্বয়ংক্রিয় ব্যাকআপ: "+new Date(backup.savedAt).toLocaleString("bn-BD")+" · "+(backup.records||[]).length+"টি রেকর্ড":"স্বয়ংক্রিয় ব্যাকআপ এখনো তৈরি হয়নি।";
+  root.prepend(note);
+}
+$("changeHistoryBtn").onclick=()=>{renderChangeHistory();$("historyModal").classList.remove("hidden")};
+$("historyClose").onclick=()=>$("historyModal").classList.add("hidden");
+$("historyModal").onclick=e=>{if(e.target.id==="historyModal")$("historyModal").classList.add("hidden")};
 async function saveRecord(){
 if(HAS_DIR&&!FS.dir){alert("আগে 'Word ও Excel ফাইল' ট্যাবে গিয়ে ফোল্ডার বাছুন। ফোল্ডার ঠিক না থাকলে রেকর্ড কোথাও জমা হবে না।");showTab("files");return}
 if(HAS_DIR&&(!FS.loaded||FS.readFail)){alert("ফাইল এখনও পড়া হয়নি। ওপরের বার্তা দেখে অনুমতি দিন বা 'ফাইল থেকে আবার পড়ুন' চাপুন।");return}
@@ -36532,6 +36571,7 @@ if(!$("recordId").value){
 }
 const prev=existing.find(x=>x.id===id);const rec={...vals,id,created:(prev&&prev.created)||Date.now(),updated:Date.now()};
 const i=RECORDS.findIndex(x=>x.id===id);if(i>=0)RECORDS[i]=rec;else RECORDS.push(rec);
+addChangeLog(isNew?"new":"edit",rec);writeAutoBackup();
 clearForm();renderRecords();liveDup();
 const r=await pushNow();tgQueue();
 toast(r.ok?"রেকর্ড সংরক্ষণ হয়েছে ✓ · Excel ও Word-এ জমা হয়েছে":(HAS_DIR?"⚠ রেকর্ড অ্যাপে আছে, কিন্তু ফাইলে লেখা যায়নি: "+r.err:"রেকর্ড এই ফোনে সংরক্ষণ হয়েছে ✓"))}
@@ -37588,8 +37628,9 @@ $("exitYes").addEventListener("click",()=>{
   // সাধারণ ব্রাউজার ট্যাব স্ক্রিপ্ট দিয়ে বন্ধ হয় না; তখন ফাঁকা পাতায় যাবে
   setTimeout(()=>{if(!window.closed){document.body.innerHTML='<div style="font-family:sans-serif;text-align:center;margin-top:20vh"><h2>অ্যাপ বন্ধ করা হয়েছে</h2><p>এখন এই ট্যাব/উইন্ডো বন্ধ করতে পারেন।</p><button onclick="location.reload()" style="padding:10px 18px;font-size:16px">আবার খুলুন</button></div>'}},300)});
 setInterval(()=>{if(FS.dirty&&HAS_DIR&&FS.dir&&FS.loaded&&!FS.readFail&&!FS.writing)pushNow()},8000);
+setInterval(()=>{const last=Number(localStorage.getItem("bibaherAutoBackupDate")||0);if(RECORDS.length&&Date.now()-last>=24*60*60*1000)writeAutoBackup()},60*60*1000);
 async function initStore(){
-  localLoad();try{if(!HAS_DIR&&navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(_){}
+  localLoad();if(RECORDS.length&&!localStorage.getItem(AUTO_BACKUP_KEY))writeAutoBackup();try{if(!HAS_DIR&&navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(_){}
   try{FS.dir=(await hGet("dir"))||null}catch(_){}
   try{FS.dir2=(await hGet("dir2"))||null}catch(_){}
   if(FS.dir){if(await fsPerm(false))await loadFromFiles();else FS.needPerm=true}
