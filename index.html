@@ -37717,7 +37717,7 @@ add("° ± ² ³ ´ µ ¶ · ¸ ¹ º » ¼ ½ ¾ ¿ À Á Â Ã Ä Å Æ Ç È 
 add("× Ø Ù Ú Û Ü Ý Þ ß à á â ã ä å ç é ê ë ì í î ï ð ñ ò ó ô õ ö ÷ ù ú û ü ý þ","দ্ধ দ্ব দ্ম ন্ঠ ন্ড ন্ধ ন্স প্ট প্ত প্প প্স ব্জ ব্দ ব্ধ ভ্র ম্ফ ল্ক ল্গ ল্ট ল্ড ল্প ল্ফ শু শ্চ শ্ছ ষ্ণ ষ্ট ষ্ঠ ষ্ফ স্খ স্ট স্ফ ্প হু হৃ হ্ন হ্ম");
 add("¯ š › ¤ ” ‘ ’ ¡ £ ¢","স্ ন্ ন্ ম্ চ্ ্তু ্থ ্ব ্ভ ্ভ");
 add("Ô Õ Ò Ó","‘ ’ “ ”");
-Object.assign(M,{"¯Í":"স্ত","šÍ":"ন্ত","¯‘":"স্তু","š‘":"ন্তু","¯’":"স্থ","š’":"ন্থ","i“":"রু","i~":"রূ","w":"\u0001","†":"\u0002","‡":"\u0002","ˆ":"\u0003","‰":"\u0003","Š":"ৗ","©":"\u0004"});
+Object.assign(M,{"¯Í":"স্ত","šÍ":"ন্ত","¯‘":"স্তু","š‘":"ন্তু","¯’":"স্থ","š’":"ন্থ","i“":"রু","i~":"রূ","w":"\u0001","†":"\u0002","‡":"\u0002","ˆ":"\u0003","‰":"\u0003","Š":"ৗ","©":"\u0004","æ":"ু","®":"ষ্","‹":"ক"});
 const C="[\u0995-\u09B9\u09CE\u09DC-\u09DF]\u09BC?",CL=C+"(?:\u09CD"+C+")*";
 window.bijoyToUni=function(s){
   let o="";for(let i=0;i<s.length;i++){const two=s.substr(i,2);if(two.length===2&&M[two]!==undefined){o+=M[two];i++}else o+=M[s[i]]!==undefined?M[s[i]]:s[i]}
@@ -37725,7 +37725,7 @@ window.bijoyToUni=function(s){
   o=o.replace(new RegExp("([\\u0001-\\u0003])((?:র্)?"+CL+")","g"),(_,k,c)=>c+"িেৈ"[k.charCodeAt(0)-1]);
   return o.replace(/\u09CD{2,}/g,"\u09CD").replace(/\u09C7\u09BE/g,"\u09CB").replace(/\u09C7\u09D7/g,"\u09CC");
 };
-const looks=t=>!/[\u0980-\u09FF]/.test(t)&&(/[†‡ˆ‰©¨ª«¯š›¶×Ë]/.test(t)||/[a-z][A-Z]|[A-Za-z]v(\s|$)|(^|\s)w[A-Za-z]/.test(t));
+const looks=t=>!/[\u0980-\u09FF]/.test(t)&&(/[†‡ˆ‰©¨ª«¯š›¶×Ëæƒ®]/.test(t)||/[a-z][A-Z]|[A-Za-z]v(\s|$)|(^|\s)w[A-Za-z]/.test(t));
 document.addEventListener("paste",e=>{
   const el=e.target,cb=e.clipboardData;
   if(!cb||!el.matches||!el.matches("input[type=text],input:not([type]),input[type=search],textarea"))return;
@@ -37803,9 +37803,9 @@ function uni2bijoy(s){
     else if(k==="ু"){
       if(key==="গ")body="¸";else if(key==="শ")body="ï";else if(key==="হ")body="û";
       else if(key==="ন\u09CDত")body="š‘";else if(key==="স\u09CDত")body="¯‘";
-      else post=last==="র"?"“":"y";
+      else post=last==="র"?"æ":"y";
     }
-    else if(k==="ূ")post="~";
+    else if(k==="ূ")post=last==="র"?"ƒ":"~";
     else if(k==="ৃ"){if(key==="হ")body="ü";else post="…"}
     return pre+body+(hs?"&":"")+reph+post;
   });
@@ -37861,6 +37861,9 @@ async function toBijoy(blob,kind){
   return zip.generateAsync({type:"blob",mimeType:blob.type,compression:"DEFLATE"});
 }
 window.uniToBijoy=uni2bijoy;
+/* আগে ভুল রূপান্তরে থেকে যাওয়া চিহ্ন (রæমা) ঘরে লেখা বা রেকর্ড সম্পাদনার সময় ঠিক করা */
+const fix=el=>{if(!el||!el.matches||!el.matches("input[type=text],input:not([type]),textarea"))return;const v=el.value,n=v.replace(/([\u0995-\u09B9\u09DC-\u09DF])æ/g,"$1\u09C1").replace(/([\u0995-\u09B9\u09DC-\u09DF])ƒ/g,"$1\u09C2");if(n!==v){const p=el.selectionStart;el.value=n;try{el.setSelectionRange(p,p)}catch(_){}}};
+["input","focusin"].forEach(t=>document.addEventListener(t,e=>fix(e.target),true));
 
 /* বিজয় কপি যেন ভুল করে রেকর্ড হিসেবে আবার অ্যাপে না ঢোকে */
 const COPY_MSG="এটি বিজয় (SutonnyMJ) কপি। এটি শুধু দেখা ও প্রিন্টের জন্য; রেকর্ড আনতে মূল ইউনিকোড ফাইল দিন";
