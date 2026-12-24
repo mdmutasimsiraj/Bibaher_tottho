@@ -206,7 +206,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
 <p class="muted" id="tgStatus"></p>
 <div class="actions">
 <button class="primary" id="tgConnect" type="button">সংযোগ করুন</button>
-<button class="secondary hidden" id="tgGetData" type="button">তথ্য ফিরিয়ে আনুন</button>
+<button class="secondary hidden" id="tgGetData" type="button">ব্যাকআপ ফাইল থেকে ফিরিয়ে আনুন</button>
 <button class="secondary hidden" id="tgNow" type="button">এখনই পাঠান</button>
 <button class="quiet hidden" id="tgOff" type="button">সংযোগ বন্ধ করুন</button>
 </div>
@@ -37463,26 +37463,16 @@ function tgQueue(){if(!tgOn())return;tgSet("tgPending",String(Date.now()));TG.er
 /* ডিভাইস বদলালে: পিন করা ব্যাকআপ ফাইল থেকে রেকর্ড ফিরিয়ে আনা (কোনো রেকর্ড মোছে না) */
 const B_NAME="bibaher-backup.json";
 function tgReady(){return!HAS_DIR||!!(FS.dir&&FS.loaded&&!FS.readFail)}
-let tgPulling=null;
-function tgPull(){return tgPulling||(tgPulling=tgPullRun().finally(()=>tgPulling=null))}
-async function tgPullRun(){
-  const token=tgGet("tgToken"),chat=await tgApi(token,"getChat?chat_id="+encodeURIComponent(tgGet("tgChat")));
-  const d=chat.pinned_message&&chat.pinned_message.document;if(!d||d.file_name!==B_NAME)return 0;
-  const info=await tgApi(token,"getFile?file_id="+encodeURIComponent(d.file_id));
-  let list;try{const res=await fetch("https://api.telegram.org/file/bot"+token+"/"+info.file_path);if(!res.ok)throw 0;list=await res.json()}catch(_){throw Error("টেলিগ্রাম থেকে ব্যাকআপ নামানো যায়নি")}
-  if(!Array.isArray(list))throw Error("ব্যাকআপ ফাইল ঠিক নেই");
+async function tgRestoreFile(file){
+  let list;try{list=JSON.parse(await file.text())}catch(_){list=null}
+  if(!Array.isArray(list)||!list.some(r=>r&&r.id)){alert("এটি ব্যাকআপ ফাইল নয়। টেলিগ্রাম থেকে bibaher-backup.json ফাইলটি বাছুন।");return}
   let n=0;list.forEach(r=>{if(!r||!r.id)return;const i=RECORDS.findIndex(x=>x.id===r.id);if(i<0){RECORDS.push(r);n++}else if((r.updated||0)>(RECORDS[i].updated||0)){RECORDS[i]=r;n++}});
-  if(n){renderRecords();refreshSerial();if(HAS_DIR)await pushNow()}
-  return n}
-async function tgSync(){
-  if(!tgOn()||!tgReady()||!navigator.onLine)return;
-  try{const n=await tgPull();if(n)toast(`টেলিগ্রাম থেকে ${toBn(n)}টি রেকর্ড আনা হয়েছে ✓`);TG.err=""}catch(e){TG.err=e.message}
-  tgRender()}
+  if(n){renderRecords();refreshSerial();if(HAS_DIR)await pushNow();tgQueue()}
+  alert(n?`${toBn(n)}টি রেকর্ড ফিরিয়ে আনা হয়েছে ✓`:"সব রেকর্ড আগে থেকেই আছে।")}
 async function tgSend(){
   if(TG.busy||!tgOn()||!tgGet("tgPending")||!RECORDS.length||!tgReady()||!navigator.onLine)return tgRender();
   TG.busy=true;TG.err="";tgRender();const mark=tgGet("tgPending");
   try{
-    await tgPull();
     const blob=await downloadWord(sortedAsc(),"__blob");if(!blob)throw Error("Word ফাইল বানানো যায়নি");
     const f=new FormData();f.append("chat_id",tgGet("tgChat"));f.append("document",blob,D_NAME);
     f.append("caption",`মোট রেকর্ড: ${toBn(RECORDS.length)}টি · ${new Date().toLocaleString("bn-BD")}`);
@@ -37507,11 +37497,12 @@ $("tgConnect").onclick=async()=>{
     if(!confirm(`"${name}" — এটা কি আপনি?\nএই টেলিগ্রামেই সব রেকর্ডের Word ফাইল যাবে।`))return;
     tgSet("tgToken",token);tgSet("tgChat",String(m.chat.id));tgSet("tgName",name);$("tgToken").value="";
     if(!tgOn()){alert("এই ব্রাউজারে সেটিংস রাখা যাচ্ছে না।");return}
-    toast("টেলিগ্রাম সংযুক্ত হয়েছে ✓");await tgSync();if(RECORDS.length)tgQueue()
+    toast("টেলিগ্রাম সংযুক্ত হয়েছে ✓");if(RECORDS.length)tgQueue();else tgRender()
   }catch(e){alert("সংযোগ হয়নি: "+e.message)}};
 $("tgNow").onclick=()=>{if(!RECORDS.length){alert("পাঠানোর মতো কোনো রেকর্ড নেই।");return}tgQueue();clearTimeout(TG.timer);tgSend()};
 $("tgOff").onclick=()=>{if(!confirm("টেলিগ্রামে আর ফাইল যাবে না। বন্ধ করবেন?"))return;clearTimeout(TG.timer);["tgToken","tgChat","tgName","tgPending","tgLast"].forEach(k=>tgSet(k,""));TG.err="";tgRender()};
-$("tgGetData").onclick=async()=>{if(!tgReady()){alert("আগে ফোল্ডার বাছুন বা অনুমতি দিন।");return}await tgSync();if(TG.err)alert(TG.err)};
+$("tgGetData").onclick=()=>{if(!tgReady()){alert("আগে ফোল্ডার বাছুন বা অনুমতি দিন।");return}
+  const i=document.createElement("input");i.type="file";i.accept=".json,application/json";i.id="tgFile";i.className="hidden";i.onchange=()=>{const f=i.files[0];i.remove();if(f)tgRestoreFile(f)};document.body.append(i);i.click()};
 window.addEventListener("online",tgSend);setInterval(tgSend,60000);tgRender();
 
 /* অপশনগুলো ভাঁজ করা ঘরে সাজানো */
@@ -37540,6 +37531,45 @@ function makeFold(title,nodes,open){const d=document.createElement("details"),m=
     if(d.recordId){$("recordId").value=d.recordId;$("formTitle").textContent="রেকর্ড সম্পাদনা";$("saveBtn").textContent="পরিবর্তন সংরক্ষণ"}
     touched=true;toast("আগের অসম্পূর্ণ লেখা ফিরিয়ে আনা হয়েছে")}catch(_){}},1200);
 })();
+/* ---- যেকোনো সাজের টেবিল থেকে আনা: কোন কলামে কী আছে তা মিলিয়ে নেওয়া ---- */
+const ANY_F=[["","— বাদ দিন —"],["husband","স্বামীর নাম"],["wife","স্ত্রীর নাম"],["husband|wife","স্বামী ও স্ত্রীর নাম (দুই লাইন)"],["husbandFather","স্বামীর পিতা"],["wifeFather","স্ত্রীর পিতা"],["husbandFather|wifeFather","দুজনের পিতা (দুই লাইন)"],["husbandAddress","স্বামীর ঠিকানা"],["wifeAddress","স্ত্রীর ঠিকানা"],["husbandAddress|wifeAddress","দুজনের ঠিকানা (দুই লাইন)"],["dower","মোহর"],["newDate","তারিখ"],["previousDate","আগের তারিখ"],["serial","সাল ক্রমিক"],["book","বহি নং"],["fee","ফি"],["page","পৃষ্ঠা নং"],["remarks","মন্তব্য"]];
+function anyGuess(h){const t=String(h).toLowerCase(),w=/স্ত্রী|কনে|পাত্রী|wife|bride/.test(t),m=/স্বামী|বর|পাত্র(?!ী)|husband|groom/.test(t);
+  const pair=k=>w&&!m?"wife"+k:m&&!w?"husband"+k:"husband"+k+"|wife"+k;
+  if(/পিতা|father/.test(t))return pair("Father");if(/ঠিকানা|সাং|গ্রাম|address/.test(t))return pair("Address");
+  if(/মোহর|দেন|dower|mohor/.test(t))return"dower";if(/তারিখ|date/.test(t))return"newDate";if(/ক্রমিক|serial/.test(t))return"serial";if(/বহি|ভলি|book|vol/.test(t))return"book";if(/ফি|fee/.test(t))return"fee";if(/পৃষ্ঠা|page/.test(t))return"page";if(/মন্তব্য|remark/.test(t))return"remarks";
+  if(/নাম|name/.test(t)||w||m)return w&&!m?"wife":m&&!w?"husband":"husband|wife";return""}
+async function anyRows(file){
+  const buf=await file.arrayBuffer(),n=file.name.toLowerCase();
+  if(n.endsWith(".xlsx"))return(await readXlsx(buf)).map(r=>Array.from(r,v=>String(v??"").trim()));
+  if(!n.endsWith(".docx"))throw Error("শুধু .docx বা .xlsx চলবে। .doc ফাইল হলে Word-এ Save As করে Word Document বানান।");
+  const zip=await JSZip.loadAsync(buf),xml=await zip.file("word/document.xml").async("string"),styles=zip.file("word/styles.xml")?await zip.file("word/styles.xml").async("string"):"";
+  if(/SutonnyMJ/i.test(xml+styles)&&(xml.match(/[\u0980-\u09FF]/g)||[]).length<20)throw Error("এই ফাইলটি বিজয় (SutonnyMJ) ফন্টে লেখা। এখন আনলে লেখা উল্টাপাল্টা হবে। আগে ইউনিকোডে বদলাতে হবে।");
+  const rows=[];byTag(parseXml(xml),"tbl").forEach(t=>byTag(t,"tr").forEach(tr=>rows.push(byTag(tr,"tc").map(tc=>byTag(tc,"p").map(p=>Array.from(p.getElementsByTagName("*")).map(x=>x.localName==="t"?x.textContent:x.localName==="br"?"\n":"").join("")).join("\n").split("\n").map(v=>v.trim()).filter(Boolean).join("\n")))));
+  if(!rows.length)throw Error("ফাইলে কোনো টেবিল নেই।");return rows}
+function anyOpen(rows){
+  rows=rows.filter(r=>r.some(Boolean));const cols=Math.max(0,...rows.map(r=>r.length));
+  const hi=rows.slice(0,6).findIndex(r=>r.filter(c=>anyGuess(c)&&c.length<40).length>=2);
+  const head=hi>=0?rows[hi]:[],data=rows.slice(hi+1).filter(r=>r.join("|")!==head.join("|")&&r.filter(Boolean).length>1);
+  if(!data.length){alert("ফাইলে কোনো তথ্যের সারি পাওয়া যায়নি।");return}
+  const ov=document.createElement("div");ov.className="modal";ov.style.alignItems="center";const card=document.createElement("div");card.className="modal-card";card.style.cssText="max-height:85vh;overflow:auto;border-radius:18px";ov.append(card);
+  const add=(tag,text,parent=card)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;parent.append(e);return e};
+  add("h3","কোন ঘরে কী আছে, মিলিয়ে দিন");add("p",`মোট ${toBn(data.length)}টি সারি`);
+  const sel=[];for(let i=0;i<cols;i++){const box=add("div");box.className="section";box.style.marginBottom="10px";add("p",[head[i],...data.slice(0,2).map(r=>r[i])].filter(Boolean).join(" • ")||"(খালি)",box).style.whiteSpace="pre-line";
+    const x=add("select",undefined,box);x.style.width="100%";ANY_F.forEach(([v,l])=>{const o=add("option",l,x);o.value=v});x.value=anyGuess(head[i]||"");sel.push(x)}
+  const bar=add("div");bar.className="actions";const ok=add("button","রেকর্ড যোগ করুন",bar),no=add("button","বাতিল",bar);ok.className="primary";no.className="secondary";ok.type=no.type="button";no.onclick=()=>ov.remove();
+  ok.onclick=async()=>{const have=new Set(RECORDS.map(r=>recKey(r))),list=[];let dup=0;
+    data.forEach(row=>{const r={};fields.forEach(k=>r[k]="");sel.forEach((x,i)=>{const v=String(row[i]||"").trim();if(!x.value||!v)return;const ks=x.value.split("|"),ls=v.split("\n");ks.forEach((k,j)=>{const part=ks.length>1?(j?ls.slice(1).join(" "):ls[0]):ls.join(" ");if(part)r[k]=r[k]?r[k]+" "+part:part})});
+      if(!r.husband&&!r.wife)return;r.previousDate=fixOldDate(r.previousDate);r.newDate=fixOldDate(r.newDate);const key=recKey(r);if(have.has(key)){dup++;return}have.add(key);const now=Date.now();list.push({id:uid(),created:now,updated:now,...r})});
+    if(!list.length){alert(dup?"সব রেকর্ড আগে থেকেই আছে।":"অন্তত একটি ঘরে স্বামী বা স্ত্রীর নাম বাছুন।");return}
+    const a=list[0];if(!confirm(`${toBn(list.length)}টি রেকর্ড যোগ হবে। প্রথমটি:\n\nস্বামী: ${a.husband}\nস্ত্রী: ${a.wife}\nঠিকানা: ${a.husbandAddress}\nমোহর: ${a.dower}\n\nঠিক আছে?`))return;
+    ov.remove();RECORDS.push(...list);renderRecords();refreshSerial();const res=await pushNow();tgQueue();toast(HAS_DIR&&!res.ok?"যোগ হয়েছে। ⚠ ফাইলে লেখা যায়নি: "+res.err:`${toBn(list.length)}টি রেকর্ড যোগ হয়েছে ✓`)};
+  document.body.append(ov)}
+(()=>{const box=[...$("files").querySelectorAll("details.fold")].find(d=>d.querySelector("summary").textContent.includes("পুরোনো"));if(!box)return;
+  const inp=document.createElement("input");inp.type="file";inp.accept=".docx,.xlsx,.doc";inp.className="hidden";inp.id="anyFile";
+  const b=document.createElement("button");b.type="button";b.className="secondary";b.textContent="🧩 অন্য সাজের ফাইল আনুন";b.style.marginTop="10px";
+  b.onclick=()=>{if(HAS_DIR&&(!FS.dir||!FS.loaded)){alert("আগে ফোল্ডার বাছুন বা অনুমতি দিন।");return}inp.click()};
+  inp.onchange=async()=>{const f=inp.files[0];inp.value="";if(!f)return;try{anyOpen(await anyRows(f))}catch(e){alert(e.message||"ফাইলটি পড়া যায়নি।")}};
+  box.append(b,inp)})();
 let EXIT_OK=false;
 // ট্যাব/উইন্ডো বন্ধ, রিলোড বা পেজ ছাড়ার সময় সবসময় ব্রাউজারের নিশ্চিতকরণ চাইবে
 window.addEventListener("beforeunload",e=>{if(EXIT_OK)return;e.preventDefault();e.returnValue=""});
@@ -37565,6 +37595,6 @@ async function initStore(){
   if(FS.dir){if(await fsPerm(false))await loadFromFiles();else FS.needPerm=true}
   renderBanner();renderFileStatus();renderRecords();refreshSerial()}
 
-(async()=>{await initStore();await tgSync();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{})})();
+(async()=>{await initStore();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{})})();
 </script>
 </body></html>
