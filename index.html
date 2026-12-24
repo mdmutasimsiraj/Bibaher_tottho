@@ -196,6 +196,7 @@ input.search{border:2px solid #23965a;margin:0 0 14px}
 <p class="muted" id="tgStatus"></p>
 <div class="actions">
 <button class="primary" id="tgConnect" type="button">সংযোগ করুন</button>
+<button class="secondary hidden" id="tgGetData" type="button">তথ্য ফিরিয়ে আনুন</button>
 <button class="secondary hidden" id="tgNow" type="button">এখনই পাঠান</button>
 <button class="quiet hidden" id="tgOff" type="button">সংযোগ বন্ধ করুন</button>
 </div>
@@ -36530,10 +36531,30 @@ function toEn(s){return String(s??"").replace(/[\u09E6-\u09EF]/g,c=>String(c.cha
 function toBn(s){return String(s??"").replace(/[0-9]/g,c=>String.fromCharCode(0x09E6+Number(c)))}
 function numOf(s){const n=parseInt(toEn(s).replace(/[^0-9]/g,""),10);return isNaN(n)?Infinity:n}
 function dateNum(s){const m=toEn(s||"").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?Number(m[3])*10000+Number(m[2])*100+Number(m[1]):null}
+/* ---- স্মার্ট সার্চ: ইংরেজি অক্ষর, বানান ভুল, "বহি ৫" / "পৃষ্ঠা ১২" ---- */
+const BN_SK={"ক":"k","খ":"k","গ":"g","ঘ":"g","ঙ":"n","চ":"c","ছ":"c","জ":"j","ঝ":"j","ঞ":"n","ট":"t","ঠ":"t","ড":"d","ঢ":"d","ণ":"n","ত":"t","থ":"t","দ":"d","ধ":"d","ন":"n","প":"p","ফ":"p","ব":"b","ভ":"b","ম":"m","য":"j","র":"r","ল":"l","শ":"s","ষ":"s","স":"s","হ":"h","ড়":"r","ঢ়":"r","ৎ":"t","ং":"n"};
+function skel(w){w=String(w).normalize("NFD").toLowerCase();
+  if(/[a-z]/.test(w))w=w.replace(/ng/g,"n").replace(/ch/g,"c").replace(/([kgjtdbs])h/g,"$1").replace(/ph|f/g,"p").replace(/v/g,"b").replace(/z/g,"j").replace(/q/g,"k").replace(/x/g,"ks").replace(/[^bcdghjklmnprst]/g,"");
+  else w=Array.from(w.replace(/য়|\u09CD\u09AF/g,"").replace(/([ডঢ])\u09BC/g,"র")).map(c=>BN_SK[c]||"").join("");
+  return w.replace(/(.)\1+/g,"$1")}
+function near(a,b,max){if(Math.abs(a.length-b.length)>max)return false;let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]<=max}
+let APPROX=false;
+function smartSearch(list,q){
+  APPROX=false;const want=[];
+  const rest=toEn(q).replace(/(বহি|বই|boi|bohi|পৃষ্ঠা|page|ক্রমিক|serial)\s*(?:নং|নম্বর|no\.?)?\s*[:=]?\s*([0-9][0-9\/\-]*)/gi,(_,k,v)=>{want.push([/বহি|বই|boi|bohi/i.test(k)?"book":/পৃষ্ঠা|page/i.test(k)?"page":"serial",v]);return" "});
+  const base=list.filter(x=>want.every(([f,v])=>toEn(x[f]).trim()===v));
+  const qt=searchTokens(rest);if(!qt.length)return base;
+  const exact=base.filter(x=>{const h=hayOf(x);return qt.every(t=>h.includes(t))});if(exact.length)return exact;
+  const words=rest.trim().split(/\s+/);
+  const out=base.filter(x=>{const h=hayOf(x),ws=h.split(/\s+/),raw=[x.husband,x.wife,x.husbandFather,x.wifeFather,x.husbandAddress,x.wifeAddress,x.remarks].join(" ").split(/[\s,।.()\-]+/).map(skel);
+    return words.every(w=>{const n=normMap(w).out;if(n&&h.includes(n))return true;
+      if(/[0-9]/.test(w))return false;
+      const k=skel(w);if(/[a-z]/i.test(w))return k.length>1&&raw.some(r=>r.startsWith(k));
+      return n.length>2&&(ws.some(o=>near(n,o,n.length>6?2:1))||(k.length>2&&raw.includes(k)))})});
+  APPROX=out.length>0;return out}
 function applyFilters(list){
-  const qt=searchTokens($("search").value),book=$("filterBook").value,from=dateNum($("dateFrom").value),to=dateNum($("dateTo").value),sort=$("sortBy").value;
-  let out=list.filter(x=>{
-    if(qt.length){const hay=hayOf(x);if(!qt.every(t=>hay.includes(t)))return false}
+  const book=$("filterBook").value,from=dateNum($("dateFrom").value),to=dateNum($("dateTo").value),sort=$("sortBy").value;
+  let out=smartSearch(list,$("search").value).filter(x=>{
     if(book&&toEn(x.book).trim()!==toEn(book).trim())return false;
     if(from!==null||to!==null){const d=dateNum(x.newDate||x.date);if(d===null)return false;if(from!==null&&d<from)return false;if(to!==null&&d>to)return false}
     return true});
@@ -36543,7 +36564,7 @@ function applyFilters(list){
   else if(sort==="name")out.sort((a,b)=>String(a.husband||"").localeCompare(String(b.husband||""),"bn"));
   return out}
 async function currentList(){return applyFilters(await all())}
-async function renderRecords(){const list=await all(),filtered=applyFilters(list);const qt=searchTokens($("search").value);refreshExtras(list);$("count").textContent=`মোট ${list.length}টি · দেখানো হচ্ছে ${filtered.length}টি`;const root=$("recordList");root.replaceChildren();if(!filtered.length){root.innerHTML='<p class="muted">কোনো রেকর্ড পাওয়া যায়নি।</p>';return}let last=null;const grouped=$("sortBy").value==="book";
+async function renderRecords(){const list=await all(),filtered=applyFilters(list);const qt=searchTokens($("search").value);refreshExtras(list);$("count").textContent=`মোট ${list.length}টি · দেখানো হচ্ছে ${filtered.length}টি`+(APPROX?" · হুবহু মেলেনি, কাছাকাছি ফলাফল":"");const root=$("recordList");root.replaceChildren();if(!filtered.length){root.innerHTML='<p class="muted">কোনো রেকর্ড পাওয়া যায়নি।</p>';return}let last=null;const grouped=$("sortBy").value==="book";
 filtered.forEach(x=>{const bk=String(x.book||"").trim();if(grouped&&bk!==last){last=bk;const g=filtered.filter(r=>String(r.book||"").trim()===bk),h3=document.createElement("div"),n=document.createElement("b"),s=document.createElement("span");h3.className="book-h";n.textContent=bk?"বহি "+bk:"বহি নং নেই";s.textContent=`${toBn(g.length)}টি রেকর্ড, ফি ${money(g.reduce((t,r)=>t+feeOf(r),0))}`;h3.append(n,s);root.append(h3)}
 const card=document.createElement("div");card.className="record";const title=document.createElement("strong");hl(title,x.husband||"—",qt);title.append(" ও ");hl(title,x.wife||"—",qt);
 const mk=items=>{if(!items.some(i=>i[1]))return null;const d=document.createElement("div");d.className="meta";items.forEach(([l,v],i)=>{if(i)d.append(" · ");d.append(l+": ");hl(d,v||"—",qt)});return d};
@@ -37396,16 +37417,39 @@ function tgRender(){
     else if(tgGet("tgPending"))t+=" · পাঠানো বাকি আছে";
     else if(tgGet("tgLast"))t+=" · সর্বশেষ পাঠানো: "+new Date(+tgGet("tgLast")).toLocaleString("bn-BD")+" ✓"}
   $("tgStatus").textContent=t;
-  $("tgNow").classList.toggle("hidden",!on);$("tgOff").classList.toggle("hidden",!on);$("tgToken").parentNode.classList.toggle("hidden",on);$("tgConnect").classList.toggle("hidden",on)}
+  $("tgNow").classList.toggle("hidden",!on);$("tgGetData").classList.toggle("hidden",!on);$("tgOff").classList.toggle("hidden",!on);$("tgToken").parentNode.classList.toggle("hidden",on);$("tgConnect").classList.toggle("hidden",on)}
 function tgQueue(){if(!tgOn())return;tgSet("tgPending",String(Date.now()));TG.err="";clearTimeout(TG.timer);TG.timer=setTimeout(tgSend,4000);tgRender()}
+/* ডিভাইস বদলালে: পিন করা ব্যাকআপ ফাইল থেকে রেকর্ড ফিরিয়ে আনা (কোনো রেকর্ড মোছে না) */
+const B_NAME="bibaher-backup.json";
+function tgReady(){return!HAS_DIR||!!(FS.dir&&FS.loaded&&!FS.readFail)}
+let tgPulling=null;
+function tgPull(){return tgPulling||(tgPulling=tgPullRun().finally(()=>tgPulling=null))}
+async function tgPullRun(){
+  const token=tgGet("tgToken"),chat=await tgApi(token,"getChat?chat_id="+encodeURIComponent(tgGet("tgChat")));
+  const d=chat.pinned_message&&chat.pinned_message.document;if(!d||d.file_name!==B_NAME)return 0;
+  const info=await tgApi(token,"getFile?file_id="+encodeURIComponent(d.file_id));
+  let list;try{const res=await fetch("https://api.telegram.org/file/bot"+token+"/"+info.file_path);if(!res.ok)throw 0;list=await res.json()}catch(_){throw Error("টেলিগ্রাম থেকে ব্যাকআপ নামানো যায়নি")}
+  if(!Array.isArray(list))throw Error("ব্যাকআপ ফাইল ঠিক নেই");
+  let n=0;list.forEach(r=>{if(!r||!r.id)return;const i=RECORDS.findIndex(x=>x.id===r.id);if(i<0){RECORDS.push(r);n++}else if((r.updated||0)>(RECORDS[i].updated||0)){RECORDS[i]=r;n++}});
+  if(n){renderRecords();refreshSerial();if(HAS_DIR)await pushNow()}
+  return n}
+async function tgSync(){
+  if(!tgOn()||!tgReady()||!navigator.onLine)return;
+  try{const n=await tgPull();if(n)toast(`টেলিগ্রাম থেকে ${toBn(n)}টি রেকর্ড আনা হয়েছে ✓`);TG.err=""}catch(e){TG.err=e.message}
+  tgRender()}
 async function tgSend(){
-  if(TG.busy||!tgOn()||!tgGet("tgPending")||!RECORDS.length||!navigator.onLine)return tgRender();
+  if(TG.busy||!tgOn()||!tgGet("tgPending")||!RECORDS.length||!tgReady()||!navigator.onLine)return tgRender();
   TG.busy=true;TG.err="";tgRender();const mark=tgGet("tgPending");
   try{
+    await tgPull();
     const blob=await downloadWord(sortedAsc(),"__blob");if(!blob)throw Error("Word ফাইল বানানো যায়নি");
     const f=new FormData();f.append("chat_id",tgGet("tgChat"));f.append("document",blob,D_NAME);
     f.append("caption",`মোট রেকর্ড: ${toBn(RECORDS.length)}টি · ${new Date().toLocaleString("bn-BD")}`);
     await tgApi(tgGet("tgToken"),"sendDocument",f);
+    const bf=new FormData();bf.append("chat_id",tgGet("tgChat"));bf.append("document",new Blob([JSON.stringify(sortedAsc())],{type:"application/json"}),B_NAME);bf.append("disable_notification","true");bf.append("caption","ব্যাকআপ ফাইল (মুছবেন না)");
+    const msg=await tgApi(tgGet("tgToken"),"sendDocument",bf);
+    const pf=new FormData();pf.append("chat_id",tgGet("tgChat"));pf.append("message_id",msg.message_id);pf.append("disable_notification","true");
+    await tgApi(tgGet("tgToken"),"pinChatMessage",pf);
     tgSet("tgLast",String(Date.now()));if(tgGet("tgPending")===mark)tgSet("tgPending","");
     toast("Word ফাইল টেলিগ্রামে পাঠানো হয়েছে ✓")
   }catch(e){TG.err=e.message}
@@ -37420,10 +37464,11 @@ $("tgConnect").onclick=async()=>{
     if(!confirm(`"${name}" — এটা কি আপনি?\nএই টেলিগ্রামেই সব রেকর্ডের Word ফাইল যাবে।`))return;
     tgSet("tgToken",token);tgSet("tgChat",String(m.chat.id));tgSet("tgName",name);$("tgToken").value="";
     if(!tgOn()){alert("এই ব্রাউজারে সেটিংস রাখা যাচ্ছে না।");return}
-    if(RECORDS.length)tgQueue();else{tgRender();toast("টেলিগ্রাম সংযুক্ত হয়েছে ✓")}
+    toast("টেলিগ্রাম সংযুক্ত হয়েছে ✓");await tgSync();if(RECORDS.length)tgQueue()
   }catch(e){alert("সংযোগ হয়নি: "+e.message)}};
 $("tgNow").onclick=()=>{if(!RECORDS.length){alert("পাঠানোর মতো কোনো রেকর্ড নেই।");return}tgQueue();clearTimeout(TG.timer);tgSend()};
 $("tgOff").onclick=()=>{if(!confirm("টেলিগ্রামে আর ফাইল যাবে না। বন্ধ করবেন?"))return;clearTimeout(TG.timer);["tgToken","tgChat","tgName","tgPending","tgLast"].forEach(k=>tgSet(k,""));TG.err="";tgRender()};
+$("tgGetData").onclick=async()=>{if(!tgReady()){alert("আগে ফোল্ডার বাছুন বা অনুমতি দিন।");return}await tgSync();if(TG.err)alert(TG.err)};
 window.addEventListener("online",tgSend);setInterval(tgSend,60000);tgRender();
 
 let EXIT_OK=false;
@@ -37450,6 +37495,6 @@ async function initStore(){
   if(FS.dir){if(await fsPerm(false))await loadFromFiles();else FS.needPerm=true}
   renderBanner();renderFileStatus();renderRecords();refreshSerial()}
 
-(async()=>{await initStore();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{})})();
+(async()=>{await initStore();await tgSync();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{})})();
 </script>
 </body></html>
