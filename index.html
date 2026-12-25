@@ -69,6 +69,12 @@ input.search{border:2px solid #23965a;margin:0 0 14px}
 .fold{border:1px solid var(--line);border-radius:14px;margin:10px 0;padding:0 14px}.fold summary{cursor:pointer;font-weight:700;color:#175b37;padding:15px 0}.fold[open]{padding-bottom:14px}.fold[open] summary{border-bottom:1px solid var(--line);margin-bottom:12px}
 /* v35: লেখা সিলেক্ট হবে না, লেখার ঘর ছাড়া */
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+#recordList .record{display:block;border:2px solid #b9d3c4;border-left:7px solid #126a3d;border-radius:12px;padding:14px;margin:12px 0}
+#recordList .record>strong{display:block;font-size:20px;line-height:1.5}
+#recordList .record .meta{font-size:15px;color:#2f3d36}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.nums>div{background:#eaf5ee;border:1px solid #9cc7ae;border-radius:9px;padding:6px 8px;text-align:center;overflow-wrap:anywhere}
+.nums small{display:block;font-size:13px;color:#3d5a4a}.nums b{font-size:23px;color:#0b4f2c}
 </style>
 </head>
 <body>
@@ -107,13 +113,13 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
 <h3>বিবাহের ও রেজিস্ট্রির তথ্য</h3>
 <div class="grid">
 <div class="field"><label for="dower">মোহর</label><input id="dower" inputmode="text" autocomplete="off" placeholder="মোহরের পরিমাণ"></div>
+<div class="field"><label for="fee">আদায়কৃত ফি</label><input id="fee" list="dlFee" placeholder="টাকার পরিমাণ"></div>
 <div class="date-row">
 <div class="field"><label for="previousDate">আগের তারিখ <button type="button" class="today" data-for="previousDate">আজ</button></label><input id="previousDate" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="দিন/মাস/সাল (যেমন ১২/১২/২০২৫)"></div>
 <div class="field"><label for="newDate">নতুন তারিখ <button type="button" class="today" data-for="newDate">আজ</button></label><input id="newDate" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="দিন/মাস/সাল (যেমন ১২/১২/২০২৫)"></div>
 </div>
 <div class="field"><label for="serial">সাল ক্রমিক</label><input id="serial" placeholder="সাল ক্রমিক"></div>
 <div class="field"><label for="book">বহি নং</label><input id="book" list="dlBook" placeholder="বহি নম্বর"></div>
-<div class="field"><label for="fee">আদায়কৃত ফি</label><input id="fee" list="dlFee" placeholder="টাকার পরিমাণ"></div>
 <div class="field"><label for="page">পৃষ্ঠা নং</label><input id="page" placeholder="পৃষ্ঠা নম্বর"></div>
 <div class="field full"><label for="remarks">মন্তব্য</label><textarea id="remarks" placeholder="প্রয়োজনীয় মন্তব্য লিখুন"></textarea></div>
 </div></div>
@@ -36626,8 +36632,9 @@ const boxes=new Map(),searching=["search","filterBook","dateFrom","dateTo"].some
 [...new Set(filtered.map(r=>bkKey(r.book)))].sort((a,b)=>numOf(a)-numOf(b)).forEach(bk=>{const g=filtered.filter(r=>bkKey(r.book)===bk),d=document.createElement("details"),m=document.createElement("summary"),n=document.createElement("b"),s=document.createElement("span");d.className="book-folder";d.open=searching||OPEN_BOOKS.has(bk);m.style.cssText="cursor:pointer;padding:14px 8px;border:1px solid #c9d6cf;border-radius:10px;margin:8px 0";n.textContent=bk?"📁 বহি "+bk:"📁 বহি নং নেই";s.textContent=` — ${toBn(g.length)}টি রেকর্ড, ফি ${money(g.reduce((t,r)=>t+feeOf(r),0))}`;m.append(n,s);m.onclick=()=>{d.open?OPEN_BOOKS.delete(bk):OPEN_BOOKS.add(bk)};d.append(m);boxes.set(bk,d);root.append(d)});
 filtered.forEach(x=>{const card=document.createElement("div");card.className="record";const title=document.createElement("strong");hl(title,x.husband||"—",qt);title.append(" ও ");hl(title,x.wife||"—",qt);
 const mk=items=>{if(!items.some(i=>i[1]))return null;const d=document.createElement("div");d.className="meta";items.forEach(([l,v],i)=>{if(i)d.append(" · ");d.append(l+": ");hl(d,v||"—",qt)});return d};
-const lines=[mk([["স্বামীর পিতা",x.husbandFather],["ঠিকানা",x.husbandAddress]]),mk([["স্ত্রীর পিতা",x.wifeFather],["ঠিকানা",x.wifeAddress]]),mk([["আগের তারিখ",x.previousDate],["নতুন তারিখ",x.newDate||x.date],["সাল ক্রমিক",x.serial],["বহি",x.book]])].filter(Boolean);
-const actions=document.createElement("div");actions.className="record-actions";const view=document.createElement("button");view.className="primary";view.textContent="বিস্তারিত";view.onclick=()=>showDetail(x);const edit=document.createElement("button");edit.className="secondary";edit.textContent="সম্পাদনা";edit.onclick=()=>editRecord(x);const word=document.createElement("button");word.className="secondary";word.textContent="Word";word.onclick=()=>downloadWord([x],`bibaher-record-${x.serial||"record"}.docx`);const del=document.createElement("button");del.className="secondary";del.style.color="#c62828";del.textContent="শুধু অ্যাপ থেকে মুছুন";del.onclick=()=>deleteRecord(x.id);const delAll=document.createElement("button");delAll.className="secondary";delAll.style.cssText="background:#c62828;color:#fff";delAll.textContent="সব জায়গা থেকে মুছুন";delAll.onclick=()=>deleteEverywhere(x.id);actions.append(view,edit,word,del,delAll);const pg=document.createElement("div");pg.className="pg";pg.textContent=x.page?"পৃষ্ঠা "+x.page:"পৃষ্ঠা নেই";card.append(pg,title,...lines,actions);boxes.get(bkKey(x.book)).append(card)})}
+const lines=[mk([["স্বামীর পিতা",x.husbandFather],["ঠিকানা",x.husbandAddress]]),mk([["স্ত্রীর পিতা",x.wifeFather],["ঠিকানা",x.wifeAddress]]),mk([["আগের তারিখ",x.previousDate],["নতুন তারিখ",x.newDate||x.date]])].filter(Boolean);
+const nums=document.createElement("div");nums.className="nums";[["সাল ক্রমিক",x.serial],["বহি নং",x.book],["পৃষ্ঠা নং",x.page]].forEach(([k,v])=>{const c=document.createElement("div"),l=document.createElement("small"),n=document.createElement("b");l.textContent=k;hl(n,v||"—",qt);c.append(l,n);nums.append(c)});
+const actions=document.createElement("div");actions.className="record-actions";const view=document.createElement("button");view.className="primary";view.textContent="বিস্তারিত";view.onclick=()=>showDetail(x);const edit=document.createElement("button");edit.className="secondary";edit.textContent="সম্পাদনা";edit.onclick=()=>editRecord(x);const word=document.createElement("button");word.className="secondary";word.textContent="Word";word.onclick=()=>downloadWord([x],`bibaher-record-${x.serial||"record"}.docx`);const del=document.createElement("button");del.className="secondary";del.style.color="#c62828";del.textContent="শুধু অ্যাপ থেকে মুছুন";del.onclick=()=>deleteRecord(x.id);const delAll=document.createElement("button");delAll.className="secondary";delAll.style.cssText="background:#c62828;color:#fff";delAll.textContent="সব জায়গা থেকে মুছুন";delAll.onclick=()=>deleteEverywhere(x.id);actions.append(view,edit,word,del,delAll);const pg=document.createElement("div");pg.className="pg";pg.textContent=x.page?"পৃষ্ঠা "+x.page:"পৃষ্ঠা নেই";card.append(title,nums,...lines,actions);boxes.get(bkKey(x.book)).append(card)})}
 function editRecord(x){fields.forEach(k=>$(k).value=(k==="newDate"?(x.newDate||x.date||""):(x[k]||"")));$("recordId").value=x.id;$("formTitle").textContent="রেকর্ড সম্পাদনা";$("saveBtn").textContent="পরিবর্তন সংরক্ষণ";showTab("entry");window.scrollTo({top:0,behavior:"smooth"})}
 ["search","sortBy","filterBook","dateFrom","dateTo"].forEach(id=>$(id).addEventListener(id==="sortBy"||id==="filterBook"?"change":"input",renderRecords));
 $("search").addEventListener("input",()=>{if($("search").value.trim()&&$("records").classList.contains("hidden"))showTab("records")});
