@@ -4,8 +4,8 @@ Dim sh, fso, app, pick, f, ini, t
 Set sh = CreateObject("Shell.Application")
 Set fso = CreateObject("Scripting.FileSystemObject")
 app = fso.GetParentFolderName(WScript.ScriptFullName)
-If Not fso.FileExists(app & "\bibaher.ico") Then
-  MsgBox "bibaher.ico not found. Please extract the whole ZIP first.", 48, "Bibaher Tottho"
+If Not fso.FileExists(app & "\bibaher-logo.ico") Then
+  MsgBox "bibaher-logo.ico not found. Please extract the whole ZIP first.", 48, "Bibaher Tottho"
   WScript.Quit 1
 End If
 Set pick = sh.BrowseForFolder(0, "Select the folder that has your register files", 1)
@@ -16,10 +16,10 @@ If fso.FileExists(ini) Then
   If MsgBox("This folder already has its own settings. Replace them?", 36, "Bibaher Tottho") <> 6 Then WScript.Quit 0
   fso.GetFile(ini).Attributes = 0
 End If
-fso.CopyFile app & "\bibaher.ico", f.Path & "\bibaher.ico", True
+fso.CopyFile app & "\bibaher-logo.ico", f.Path & "\bibaher-logo.ico", True
 Set t = fso.CreateTextFile(ini, True)
 t.WriteLine "[.ShellClassInfo]"
-t.WriteLine "IconResource=bibaher.ico,0"
+t.WriteLine "IconResource=bibaher-logo.ico,0"
 t.Close
 fso.GetFile(ini).Attributes = 6
 f.Attributes = f.Attributes Or 1
