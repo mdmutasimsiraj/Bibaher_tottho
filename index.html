@@ -129,7 +129,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
 
 <section id="records" class="panel hidden">
 <h2>সংরক্ষিত রেকর্ড</h2>
-<div class="notice">এখানে রেকর্ড মোছার বাটন নেই। রেকর্ড মুছতে <strong>Excel বা Word ফাইলে গিয়ে সারি কেটে সেভ করুন</strong>, তারপর এখানে ফিরে "ফাইল থেকে আবার পড়ুন" চাপুন (নিজেও পড়ে নেয়)।</div>
+<div class="notice">রেকর্ডের <strong>"মুছুন"</strong> বাটন চাপলে রেকর্ডটি শুধু অ্যাপের তালিকা থেকে সরে; Word, Excel ও PDF ফাইলে থেকে যায়। ফিরিয়ে আনতে <strong>"হারানো / মোছা রেকর্ড ফেরান"</strong> চাপুন।</div>
 <div class="grid filters">
 <div class="field"><label for="sortBy">সাজান</label><select id="sortBy"><option value="book">বহি ও পৃষ্ঠা অনুযায়ী</option><option value="new">সর্বশেষ আগে</option><option value="old">পুরোনো আগে</option><option value="serial">সাল ক্রমিক অনুযায়ী</option><option value="name">নাম অনুযায়ী</option></select></div>
 <div class="field"><label for="filterBook">বহি নং</label><select id="filterBook"><option value="">সব বহি</option></select></div>
@@ -178,7 +178,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
 <button class="quiet hidden" id="clearDir2" type="button">বন্ধ করুন</button>
 </div>
 
-<h3>রেকর্ড মুছবেন যেভাবে</h3>
+<h3>রেকর্ড মুছবেন যেভাবে (ফাইল থেকে স্থায়ীভাবে)</h3>
 <ol class="muted">
 <li>Excel বা Word ফাইলটি খুলে যে রেকর্ড কাটতে চান তার <strong>পুরো সারি</strong> মুছুন (Excel-এ সারি ডিলিট, Word-এ টেবিলের সারি ডিলিট)। ফাইল সেভ করে বন্ধ করুন।</li>
 <li>অ্যাপে ফিরলে অ্যাপ নিজেই ফাইল পড়ে নেয় (না নিলে "ফাইল থেকে আবার পড়ুন" চাপুন)। শুধু একটি ফাইল থেকে কাটলে অ্যাপ জিজ্ঞেস করবে অন্য ফাইল থেকেও মুছবে কি না। নাম দেখে "মুছে ফেলুন" বেছে নিশ্চিত করুন। দুই ফাইলেই কাটলে কিছু জিজ্ঞেস করবে না।</li>
@@ -36620,7 +36620,7 @@ async function currentList(){return applyFilters(await all())}
 let localReady=false;
 function localSave(){if(HAS_DIR||!localReady)return true;try{localStorage.setItem("bibaherRecords",JSON.stringify(RECORDS));return true}catch(_){alert("⚠ ফোনে রেকর্ড জমা হয়নি। এখনই Word নামিয়ে রাখুন।");return false}}
 function localLoad(){if(HAS_DIR)return;try{const t=localStorage.getItem("bibaherRecords");if(t){const l=JSON.parse(t);if(Array.isArray(l))RECORDS=l}localReady=true}catch(_){alert("⚠ ফোনে রাখা রেকর্ড পড়া যায়নি। টেলিগ্রাম বা Word ফাইল থেকে আনুন।")}}
-async function renderRecords(){localSave();const list=await all(),filtered=applyFilters(list);const qt=searchTokens($("search").value);refreshExtras(list);$("count").textContent=`মোট ${list.length}টি · দেখানো হচ্ছে ${filtered.length}টি`+(APPROX?" · হুবহু মেলেনি, কাছাকাছি ফলাফল":"");const root=$("recordList");root.replaceChildren();if(!filtered.length){root.innerHTML='<p class="muted">কোনো রেকর্ড পাওয়া যায়নি।</p>';return}let last=null;const grouped=$("sortBy").value==="book";
+async function renderRecords(){localSave();const hid=lsGet(HIDE,{}),list=(await all()).filter(r=>!isHidden(r.id,hid)),filtered=applyFilters(list);const qt=searchTokens($("search").value);refreshExtras(list);$("count").textContent=`মোট ${list.length}টি · দেখানো হচ্ছে ${filtered.length}টি`+(APPROX?" · হুবহু মেলেনি, কাছাকাছি ফলাফল":"");const root=$("recordList");root.replaceChildren();if(!filtered.length){root.innerHTML='<p class="muted">কোনো রেকর্ড পাওয়া যায়নি।</p>';return}let last=null;const grouped=$("sortBy").value==="book";
 filtered.forEach(x=>{const bk=bkKey(x.book);if(grouped&&bk!==last){last=bk;const g=filtered.filter(r=>bkKey(r.book)===bk),h3=document.createElement("div"),n=document.createElement("b"),s=document.createElement("span");h3.className="book-h";n.textContent=bk?"বহি "+bk:"বহি নং নেই";s.textContent=`${toBn(g.length)}টি রেকর্ড, ফি ${money(g.reduce((t,r)=>t+feeOf(r),0))}`;h3.append(n,s);root.append(h3)}
 const card=document.createElement("div");card.className="record";const title=document.createElement("strong");hl(title,x.husband||"—",qt);title.append(" ও ");hl(title,x.wife||"—",qt);
 const mk=items=>{if(!items.some(i=>i[1]))return null;const d=document.createElement("div");d.className="meta";items.forEach(([l,v],i)=>{if(i)d.append(" · ");d.append(l+": ");hl(d,v||"—",qt)});return d};
@@ -37002,7 +37002,7 @@ async function loadFromFiles(mem){
     await recycleDetect(next);
     RECORDS=next;setBase(next);FS.loaded=true;FS.readFail=false;FS.err="";
     FS.lm={x:xf?xf.lastModified:0,d:df?df.lastModified:0};
-    renderRecords();refreshSerial();renderBin();
+    await syncHidden();renderRecords();refreshSerial();renderBin();
     if(changed){await pushNow();tgQueue()}
     renderBanner();renderFileStatus();return true
   }catch(e){
@@ -37279,7 +37279,7 @@ async function renderBin(){
 async function binRestore(id){
   try{
     let bin=await binList();const it=bin.find(b=>b.rec&&b.rec.id===id);if(!it)return;
-    goneDel(id);if(!RECORDS.some(r=>r.id===id))RECORDS.push({...it.rec,updated:Date.now()});
+    goneDel(id);await setHidden(id,0);if(!RECORDS.some(r=>r.id===id))RECORDS.push({...it.rec,updated:Date.now()});
     bin=bin.filter(b=>b.rec&&b.rec.id!==id);await writeJsonFile("Backup","deleted-records.json",bin);
     renderRecords();await pushNow();await renderBin();toast("রেকর্ড ফিরিয়ে আনা হয়েছে")
   }catch(e){alert("ফিরিয়ে আনা যায়নি।")}}
@@ -37659,21 +37659,28 @@ function applyPending(next,R){const p=lsGet(PEND,{}),g=lsGet(GONE,{}),m=new Map(
 function clearPending(list){const p=lsGet(PEND,{}),g=lsGet(GONE,{}),m=new Map(list.map(r=>[r.id,r]));
   Object.keys(p).forEach(id=>{if(JSON.stringify(m.get(id))===JSON.stringify(p[id]))delete p[id]});
   Object.keys(g).forEach(id=>{if(!m.has(id))delete g[id]});lsSet(PEND,p);lsSet(GONE,g)}
+/* ---- অ্যাপ থেকে মোছা = শুধু তালিকা থেকে সরানো; Word, Excel ও PDF-এ রেকর্ড থেকে যায় ---- */
+const HIDE="bibaherHidden",HIDE_FILE="app-hidden.json";
+const isHidden=(id,h=lsGet(HIDE,{}))=>!!(h[id]&&h[id].h);
+async function syncHidden(){
+  if(!HAS_DIR||!FS.dir||!FS.loaded||!await fsPerm(false))return;
+  try{const disk=(await readJsonFile("Backup",HIDE_FILE))||{},m=lsGet(HIDE,{});
+    Object.entries(disk).forEach(([id,v])=>{if(v&&(!m[id]||v.t>m[id].t))m[id]=v});
+    lsSet(HIDE,m);if(JSON.stringify(m)!==JSON.stringify(disk))await writeJsonFile("Backup",HIDE_FILE,m)}catch(_){}}
+async function setHidden(id,h){const m=lsGet(HIDE,{});m[id]={h,t:Date.now()};if(!lsSet(HIDE,m))return false;await syncHidden();return true}
 async function deleteRecord(id){
-  if(HAS_DIR&&(!FS.dir||!FS.loaded||FS.readFail)){alert("আগে ফোল্ডারের ফাইল পড়া হতে দিন।");return}
-  const r=RECORDS.find(x=>x.id===id);if(!r||!confirm(`"${r.husband||"—"} ও ${r.wife||"—"}" রেকর্ডটি মুছবেন?`))return;
-  const t=lsGet(TRASH,[]).filter(x=>x.id!==id);t.unshift(r);if(!lsSet(TRASH,t.slice(0,50)))return;
-  const g=lsGet(GONE,{}),p=lsGet(PEND,{});if(HAS_DIR){g[id]=1;lsSet(GONE,g)}delete p[id];lsSet(PEND,p);
-  RECORDS=RECORDS.filter(x=>x.id!==id);if($("recordId").value===id)clearForm();$("detail").classList.add("hidden");
-  addChangeLog("delete",r);writeAutoBackup();renderRecords();
-  if(HAS_DIR){await recycleDetect(RECORDS);await pushNow()}tgQueue();toast("রেকর্ড মোছা হয়েছে")}
+  const r=RECORDS.find(x=>x.id===id);if(!r||!confirm(`"${r.husband||"—"} ও ${r.wife||"—"}" রেকর্ডটি অ্যাপের তালিকা থেকে মুছবেন?\n\nWord, Excel ও PDF ফাইলে রেকর্ডটি থেকে যাবে।`))return;
+  if(!await setHidden(id,1))return;
+  if($("recordId").value===id)clearForm();$("detail").classList.add("hidden");
+  addChangeLog("delete",r);await renderRecords();toast("অ্যাপ থেকে মোছা হয়েছে, ফাইলে আছে")}
 $("restoreBtn").onclick=async()=>{
   if(HAS_DIR&&(!FS.loaded||FS.readFail)){alert("আগে ফোল্ডারের ফাইল পড়া হতে দিন।");return}
   const have=new Set(RECORDS.map(r=>r.id)),m=new Map();
+  RECORDS.forEach(r=>{if(isHidden(r.id))m.set(r.id,r)});
   [...lsGet(TRASH,[]),...((lsGet(AUTO_BACKUP_KEY,{}).records)||[])].forEach(r=>{if(r&&r.id&&!have.has(r.id))m.set(r.id,r)});
   if(!m.size){alert("ফেরানোর মতো কোনো রেকর্ড পাওয়া যায়নি।");return}
   alert(toBn(m.size)+"টি রেকর্ড পাওয়া গেছে। একটি একটি করে জিজ্ঞেস করা হবে।");
-  let n=0;for(const r of m.values())if(confirm(`ফিরিয়ে আনবেন?\n${r.husband||"—"} ও ${r.wife||"—"} · বহি ${r.book||"—"} · ক্রমিক ${r.serial||"—"}`)){goneDel(r.id);RECORDS.push({...r,updated:Date.now()});n++}
+  let n=0;for(const r of m.values())if(confirm(`ফিরিয়ে আনবেন?\n${r.husband||"—"} ও ${r.wife||"—"} · বহি ${r.book||"—"} · ক্রমিক ${r.serial||"—"}`)){if(have.has(r.id))await setHidden(r.id,0);else{goneDel(r.id);await setHidden(r.id,0);RECORDS.push({...r,updated:Date.now()})}n++}
   if(!n)return;writeAutoBackup();renderRecords();if(HAS_DIR)await pushNow();tgQueue();toast(toBn(n)+"টি রেকর্ড ফিরিয়ে আনা হয়েছে")};
 let pdfTimer=0;
 function schedulePdf(){clearTimeout(pdfTimer);pdfTimer=setTimeout(()=>{pdfTimer=0;pushChain=pushChain.then(async()=>{await writePdfBackup(sortedAsc());await syncDir2();renderFileStatus()}).catch(()=>{})},20000)}
