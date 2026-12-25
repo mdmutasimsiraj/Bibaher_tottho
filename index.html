@@ -115,26 +115,6 @@ footer{display:none}
 #marriageForm .actions button{padding:7px 18px}
 #marriageForm>.notice:last-child{display:none}
 }
-/* পর্দার উচ্চতা অনুযায়ী বড় ফর্ম */
-@media(min-width:900px) and (min-height:560px){
-main{max-width:min(1560px,97vw);margin:1vh auto}
-header{padding:.6vh 120px}
-header img{width:clamp(40px,8.85vh,83px)!important;height:clamp(40px,8.85vh,83px)!important}
-header h1{font-size:clamp(20px,4.48vh,41px)}
-header .status{font-size:clamp(11px,2.01vh,17px)}
-input.search{min-height:clamp(34px,6.49vh,62px);font-size:clamp(14px,2.6vh,22px)}
-.tabs .tab{min-height:clamp(34px,6.61vh,64px);font-size:clamp(14px,2.6vh,22px)}
-#entry.panel{padding:1.2vh 14px}
-#marriageForm .section{margin-bottom:1vh}
-#marriageForm h3{font-size:clamp(14px,2.83vh,24px);padding:.4vh 12px}
-#marriageForm .grid{gap:.6vh 12px}
-#marriageForm .field{margin-bottom:.6vh}
-#marriageForm label{font-size:clamp(13px,2.71vh,23px)}
-#marriageForm input,#marriageForm textarea{min-height:clamp(34px,7.08vh,67px);font-size:clamp(15px,2.95vh,25px)}
-#marriageForm textarea{height:clamp(34px,7.08vh,67px)}
-#marriageForm .today{font-size:clamp(11px,2.01vh,17px)}
-#marriageForm .actions button{font-size:clamp(15px,2.95vh,24px);padding:1vh 26px}
-}
 /* পরিষ্কার ও সুন্দর ফর্ম */
 #marriageForm .section{border:1px solid #b7d0c2;background:#f7fbf8;box-shadow:0 1px 4px #0c573114}
 #marriageForm h3{background:linear-gradient(90deg,#0f5f37,#1b8a53);color:#fff;border-radius:8px}
@@ -172,6 +152,34 @@ input.search{min-height:42px!important;font-size:16px!important}
 #files .fold{margin:6px 0;border-color:#b7d0c2;background:#f7fbf8}
 #files .fold summary{padding:10px 0;font-size:15px}
 #files p,#files ol{font-size:13.5px;margin:6px 0}
+}
+/* হালকা রং, ছোট লেখা, লেখার ঘরে ১২ সাইজ */
+:root{--green:#3d6b55;--green2:#4a7a63;--mint:#f0f5f2;--bg:#f6f7f6;--line:#e0e5e2}
+header{background:#4b7561!important}
+#marriageForm .section{background:#fff;border-color:#dde5e0;box-shadow:none}
+#marriageForm h3{background:#e8f0eb;color:#2c5340}
+#marriageForm label{color:#33463c;font-weight:600}
+#marriageForm input,#marriageForm textarea{border:1px solid #b9c9bf;color:#111;font-weight:400}
+#marriageForm input:focus,#marriageForm textarea:focus{border-color:#5d8a73;background:#fffef7;outline:2px solid #d5e6dc}
+input:not([type=checkbox]):not([type=file]),textarea,select,#marriageForm input,#marriageForm textarea,input.search{font-size:12pt!important}
+input.search{border:1px solid #9db5a8!important}
+.record-actions button[style*="c62828"]{color:#a94f48!important}
+.record-actions button[style*="background"]{background:#b5625b!important;color:#fff!important}
+#recordList .record{border-left-color:#5d8a73}
+#recordList .record{grid-template-columns:auto minmax(0,1fr)}
+#recordList .record>.nums{justify-self:start}
+.nums>div{background:#f0f5f2;border-color:#cdddd3}.nums b{font-size:14px;color:#2c5340}
+@media(min-width:900px){
+header img{width:42px!important;height:42px!important}
+header h1{font-size:21px!important}
+main{max-width:min(1200px,96vw)!important}
+.tabs .tab{min-height:36px!important;font-size:14px!important;font-weight:600}
+input.search{min-height:36px!important}
+#marriageForm .two-col .field.full{grid-column:1/-1!important}
+#marriageForm h3{font-size:14px}
+#marriageForm label{font-size:13px}
+#marriageForm input,#marriageForm textarea{min-height:34px;height:34px}
+#marriageForm .actions button{font-size:14px;padding:7px 18px}
 }
 </style>
 </head>
