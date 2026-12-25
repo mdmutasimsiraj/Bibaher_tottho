@@ -83,18 +83,18 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
 @media(max-width:600px){#recordList .record>strong,#recordList .record>.nums{grid-column:1/-1;grid-row:auto}#recordList .record-actions button{padding:7px 9px}}
 /* কম্পিউটারে নতুন রেকর্ডের ফর্ম এক স্ক্রিনে */
 @media(min-width:900px){
-body:has(#entry:not(.hidden)) header{display:flex;align-items:center;justify-content:center;gap:10px;padding:4px 120px}
-body:has(#entry:not(.hidden)) header img{width:40px!important;height:40px!important;margin:0!important}
-body:has(#entry:not(.hidden)) header h1{font-size:20px;margin:0}
-body:has(#entry:not(.hidden)) header p{display:none}
-body:has(#entry:not(.hidden)) header .status{margin:0;font-size:11px}
-body:has(#entry:not(.hidden)) .exit-btn{top:7px;padding:3px 10px}
-body:has(#entry:not(.hidden)) main{margin:6px auto;padding-bottom:0}
-body:has(#entry:not(.hidden)) input.search{min-height:34px;padding:5px 12px;margin:0 0 4px;font-size:14px}
-body:has(#entry:not(.hidden)) .tabs{padding:2px 0;margin-bottom:4px}
-body:has(#entry:not(.hidden)) .tabs .tab{min-height:34px;padding:4px}
-body:has(#entry:not(.hidden)) .tabs .tab::before{display:inline;margin-right:6px;font-size:14px}
-body:has(#entry:not(.hidden)) footer{display:none}
+header{display:flex;align-items:center;justify-content:center;gap:10px;padding:4px 120px}
+header img{width:40px!important;height:40px!important;margin:0!important}
+header h1{font-size:20px;margin:0}
+header p{display:none}
+header .status{margin:0;font-size:11px}
+.exit-btn{top:7px;padding:3px 10px}
+main{margin:6px auto;padding-bottom:0}
+input.search{min-height:34px;padding:5px 12px;margin:0 0 4px;font-size:14px}
+.tabs{padding:2px 0;margin-bottom:4px}
+.tabs .tab{min-height:34px;padding:4px}
+.tabs .tab::before{display:inline;margin-right:6px;font-size:14px}
+footer{display:none}
 #entry.panel{padding:8px 12px}
 #entry #formTitle{display:none}
 #marriageForm .section{padding:6px 10px 2px;margin-bottom:6px}
@@ -117,13 +117,13 @@ body:has(#entry:not(.hidden)) footer{display:none}
 }
 /* পর্দার উচ্চতা অনুযায়ী বড় ফর্ম */
 @media(min-width:900px) and (min-height:560px){
-body:has(#entry:not(.hidden)) main{max-width:min(1560px,97vw);margin:1vh auto}
-body:has(#entry:not(.hidden)) header{padding:.6vh 120px}
-body:has(#entry:not(.hidden)) header img{width:clamp(40px,8.85vh,83px)!important;height:clamp(40px,8.85vh,83px)!important}
-body:has(#entry:not(.hidden)) header h1{font-size:clamp(20px,4.48vh,41px)}
-body:has(#entry:not(.hidden)) header .status{font-size:clamp(11px,2.01vh,17px)}
-body:has(#entry:not(.hidden)) input.search{min-height:clamp(34px,6.49vh,62px);font-size:clamp(14px,2.6vh,22px)}
-body:has(#entry:not(.hidden)) .tabs .tab{min-height:clamp(34px,6.61vh,64px);font-size:clamp(14px,2.6vh,22px)}
+main{max-width:min(1560px,97vw);margin:1vh auto}
+header{padding:.6vh 120px}
+header img{width:clamp(40px,8.85vh,83px)!important;height:clamp(40px,8.85vh,83px)!important}
+header h1{font-size:clamp(20px,4.48vh,41px)}
+header .status{font-size:clamp(11px,2.01vh,17px)}
+input.search{min-height:clamp(34px,6.49vh,62px);font-size:clamp(14px,2.6vh,22px)}
+.tabs .tab{min-height:clamp(34px,6.61vh,64px);font-size:clamp(14px,2.6vh,22px)}
 #entry.panel{padding:1.2vh 14px}
 #marriageForm .section{margin-bottom:1vh}
 #marriageForm h3{font-size:clamp(14px,2.83vh,24px);padding:.4vh 12px}
@@ -134,6 +134,44 @@ body:has(#entry:not(.hidden)) .tabs .tab{min-height:clamp(34px,6.61vh,64px);font
 #marriageForm textarea{height:clamp(34px,7.08vh,67px)}
 #marriageForm .today{font-size:clamp(11px,2.01vh,17px)}
 #marriageForm .actions button{font-size:clamp(15px,2.95vh,24px);padding:1vh 26px}
+}
+/* পরিষ্কার ও সুন্দর ফর্ম */
+#marriageForm .section{border:1px solid #b7d0c2;background:#f7fbf8;box-shadow:0 1px 4px #0c573114}
+#marriageForm h3{background:linear-gradient(90deg,#0f5f37,#1b8a53);color:#fff;border-radius:8px}
+#marriageForm label{color:#0d3f26;font-weight:700}
+#marriageForm input,#marriageForm textarea{background:#fff;border:1.5px solid #7fa892;color:#000;font-weight:600}
+#marriageForm input:focus,#marriageForm textarea:focus{border-color:#0f6b3d;background:#fffdf0;outline:3px solid #bfe6cf}
+#marriageForm ::placeholder{color:#8a9a91;font-weight:400}
+@media(min-width:900px){
+#marriageForm ::placeholder{color:transparent}
+#marriageForm #previousDate::placeholder,#marriageForm #newDate::placeholder{color:#8a9a91}
+}
+/* সব পাতায় ছোট হেডার ও গোছানো অপশন */
+@media(min-width:900px){
+header img{width:52px!important;height:52px!important}
+header h1{font-size:26px!important}
+main{max-width:min(1400px,96vw)!important}
+.tabs .tab{min-height:42px!important;font-size:16px!important}
+input.search{min-height:42px!important;font-size:16px!important}
+#records.panel,#report.panel,#files.panel{padding:12px 18px}
+#records h2,#report h2,#files h2{font-size:19px;margin:0 0 10px}
+#records .notice,#files .notice{font-size:13px;padding:7px 12px;margin:0 0 8px}
+#records .actions,#report .actions,#files .actions{gap:7px;margin:0 0 8px!important}
+#records .actions button,#report .actions button,#files .actions button{padding:7px 13px;font-size:14px;border:1px solid #b7d0c2}
+#records .actions{display:inline-flex;vertical-align:top;margin-right:7px!important}
+#records .muted{display:none}
+#records .stat{margin:2px 0 6px;font-weight:700;color:#0c5731}
+#records .filters{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#records .fold{margin:0 0 8px}#records .fold summary{padding:8px 0}
+.panel:not(#entry) input,.panel:not(#entry) select{min-height:38px;padding:6px 12px;font-size:15px}
+.panel:not(#entry) .field{gap:3px;margin-bottom:6px}
+#report>.grid{gap:10px}
+#report .rep-sum{margin:6px 0;gap:10px}#report .rep-sum div{padding:7px;border:1px solid #b7d0c2}
+#report h3,#files h3{font-size:16px;margin:10px 0 4px}
+#report .rep-t{font-size:14px;margin:2px 0 8px}#report .rep-t th,#report .rep-t td{padding:4px 8px}
+#files .fold{margin:6px 0;border-color:#b7d0c2;background:#f7fbf8}
+#files .fold summary{padding:10px 0;font-size:15px}
+#files p,#files ol{font-size:13.5px;margin:6px 0}
 }
 </style>
 </head>
@@ -175,8 +213,8 @@ body:has(#entry:not(.hidden)) .tabs .tab{min-height:clamp(34px,6.61vh,64px);font
 <div class="field"><label for="dower">মোহর</label><input id="dower" inputmode="text" autocomplete="off" placeholder="মোহরের পরিমাণ"></div>
 <div class="field"><label for="fee">আদায়কৃত ফি</label><input id="fee" list="dlFee" placeholder="টাকার পরিমাণ"></div>
 <div class="date-row">
-<div class="field"><label for="previousDate">আগের তারিখ <button type="button" class="today" data-for="previousDate">আজ</button></label><input id="previousDate" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="দিন/মাস/সাল (যেমন ১২/১২/২০২৫)"></div>
-<div class="field"><label for="newDate">নতুন তারিখ <button type="button" class="today" data-for="newDate">আজ</button></label><input id="newDate" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="দিন/মাস/সাল (যেমন ১২/১২/২০২৫)"></div>
+<div class="field"><label for="previousDate">আগের তারিখ <button type="button" class="today" data-for="previousDate">আজ</button></label><input id="previousDate" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="দিন/মাস/সাল"></div>
+<div class="field"><label for="newDate">নতুন তারিখ <button type="button" class="today" data-for="newDate">আজ</button></label><input id="newDate" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="দিন/মাস/সাল"></div>
 </div>
 <div class="field"><label for="serial">সাল ক্রমিক</label><input id="serial" placeholder="সাল ক্রমিক"></div>
 <div class="field"><label for="book">বহি নং</label><input id="book" list="dlBook" placeholder="বহি নম্বর"></div>
@@ -36687,7 +36725,7 @@ let localReady=false;
 function localSave(){if(HAS_DIR||!localReady)return true;try{localStorage.setItem("bibaherRecords",JSON.stringify(RECORDS));return true}catch(_){alert("⚠ ফোনে রেকর্ড জমা হয়নি। এখনই Word নামিয়ে রাখুন।");return false}}
 function localLoad(){if(HAS_DIR)return;try{const t=localStorage.getItem("bibaherRecords");if(t){const l=JSON.parse(t);if(Array.isArray(l))RECORDS=l}localReady=true}catch(_){alert("⚠ ফোনে রাখা রেকর্ড পড়া যায়নি। টেলিগ্রাম বা Word ফাইল থেকে আনুন।")}}
 const OPEN_BOOKS=new Set();
-async function renderRecords(){localSave();const hid=lsGet(HIDE,{}),list=(await all()).filter(r=>!isHidden(r.id,hid)),filtered=applyFilters(list);const qt=searchTokens($("search").value);refreshExtras(list);$("count").textContent=`মোট ${list.length}টি · দেখানো হচ্ছে ${filtered.length}টি`+(APPROX?" · হুবহু মেলেনি, কাছাকাছি ফলাফল":"");const root=$("recordList");root.replaceChildren();if(!filtered.length){root.innerHTML='<p class="muted">কোনো রেকর্ড পাওয়া যায়নি।</p>';return}let last=null;const grouped=$("sortBy").value==="book";
+async function renderRecords(){localSave();if(!$("report").classList.contains("hidden"))renderReport();const hid=lsGet(HIDE,{}),list=(await all()).filter(r=>!isHidden(r.id,hid)),filtered=applyFilters(list);const qt=searchTokens($("search").value);refreshExtras(list);$("count").textContent=`মোট ${list.length}টি · দেখানো হচ্ছে ${filtered.length}টি`+(APPROX?" · হুবহু মেলেনি, কাছাকাছি ফলাফল":"");const root=$("recordList");root.replaceChildren();if(!filtered.length){root.innerHTML='<p class="muted">কোনো রেকর্ড পাওয়া যায়নি।</p>';return}let last=null;const grouped=$("sortBy").value==="book";
 const boxes=new Map(),searching=["search","filterBook","dateFrom","dateTo"].some(id=>$(id).value.trim());
 [...new Set(filtered.map(r=>bkKey(r.book)))].sort((a,b)=>numOf(a)-numOf(b)).forEach(bk=>{const g=filtered.filter(r=>bkKey(r.book)===bk),d=document.createElement("details"),m=document.createElement("summary"),n=document.createElement("b"),s=document.createElement("span");d.className="book-folder";d.open=searching||OPEN_BOOKS.has(bk);m.style.cssText="cursor:pointer;padding:14px 8px;border:1px solid #c9d6cf;border-radius:10px;margin:8px 0";n.textContent=bk?"📁 বহি "+bk:"📁 বহি নং নেই";s.textContent=` — ${toBn(g.length)}টি রেকর্ড, ফি ${money(g.reduce((t,r)=>t+feeOf(r),0))}`;m.append(n,s);m.onclick=()=>{d.open?OPEN_BOOKS.delete(bk):OPEN_BOOKS.add(bk)};d.append(m);boxes.set(bk,d);root.append(d)});
 filtered.forEach(x=>{const card=document.createElement("div");card.className="record";const title=document.createElement("strong");hl(title,x.husband||"—",qt);if(x.wife){title.append(" ও ");hl(title,x.wife,qt)}
