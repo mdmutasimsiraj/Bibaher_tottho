@@ -1,5 +1,5 @@
-const CACHE="bibaher-app-v49";
-const CORE=["./","./index.html","./manifest.webmanifest","./icon-192.png","./icon-512.png"];
+const CACHE="bibaher-app-v53";
+const CORE=["./","./index.html","./manifest.webmanifest","./icon-192.png","./icon-512.png","./maskable-192.png","./maskable-512.png"];
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)))});
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 // Same-origin files: serve from cache fast, refresh in background so the next open gets the new version
