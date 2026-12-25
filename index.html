@@ -37729,6 +37729,7 @@ $("dlXlsx").onclick=downloadXlsxOnly;$("dlDocx").onclick=downloadDocxOnly;
 document.addEventListener("click",async()=>{if(!FS.dir||!FS.needPerm||FS.permAsked)return;FS.permAsked=true;try{if(await fsPerm(true)){FS.needPerm=false;if(FS.loaded){if(FS.dirty)pushNow()}else await loadFromFiles();renderBanner();renderFileStatus()}}catch(_){}},true);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(FS.dirty)pushNow();else checkExternal()}});
 window.addEventListener("focus",()=>{if(FS.dirty)pushNow();else checkExternal()});
+setInterval(()=>{if(!document.hidden&&!document.querySelector(".modal"))checkExternal()},5000);
 document.addEventListener("keydown",e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){
     e.preventDefault();
@@ -37826,7 +37827,7 @@ function makeFold(title,nodes,open){const d=document.createElement("details"),m=
 })();
 /* ---- যেকোনো সাজের টেবিল থেকে আনা: কোন কলামে কী আছে তা মিলিয়ে নেওয়া ---- */
 const ANY_F=[["","— বাদ দিন —"],["husband","স্বামীর নাম"],["wife","স্ত্রীর নাম"],["husband|wife","স্বামী ও স্ত্রীর নাম (দুই লাইন)"],["husbandFather","স্বামীর পিতা"],["wifeFather","স্ত্রীর পিতা"],["husbandFather|wifeFather","দুজনের পিতা (দুই লাইন)"],["husbandAddress","স্বামীর ঠিকানা"],["wifeAddress","স্ত্রীর ঠিকানা"],["husbandAddress|wifeAddress","দুজনের ঠিকানা (দুই লাইন)"],["dower","মোহর"],["newDate","তারিখ"],["previousDate","আগের তারিখ"],["serial","সাল ক্রমিক"],["book","বহি নং"],["fee","ফি"],["page","পৃষ্ঠা নং"],["remarks","মন্তব্য"]];
-function anyGuess(h){const t=String(h).toLowerCase(),w=/স্ত্রী|কনে|পাত্রী|wife|bride/.test(t),m=/স্বামী|বর|পাত্র(?!ী)|husband|groom/.test(t);
+function anyGuess(h){const t=String(h).toLowerCase().replace(/নম্বর|নাম্বার/g,"নং"),w=/স্ত্রী|কনে|পাত্রী|wife|bride/.test(t),m=/স্বামী|বর|পাত্র(?!ী)|husband|groom/.test(t);
   const pair=k=>w&&!m?"wife"+k:m&&!w?"husband"+k:"husband"+k+"|wife"+k;
   if(/পিতা|father/.test(t))return pair("Father");if(/ঠিকানা|সাং|গ্রাম|address/.test(t))return pair("Address");
   if(/মোহর|দেন|dower|mohor/.test(t))return"dower";if(/তারিখ|date/.test(t))return"newDate";if(/ক্রমিক|serial/.test(t))return"serial";if(/বহি|ভলি|book|vol/.test(t))return"book";if(/ফি|fee/.test(t))return"fee";if(/পৃষ্ঠা|page/.test(t))return"page";if(/মন্তব্য|remark/.test(t))return"remarks";
@@ -37850,7 +37851,7 @@ function anyOpen(rows){
     const x=add("select",undefined,box);x.style.width="100%";ANY_F.forEach(([v,l])=>{const o=add("option",l,x);o.value=v});x.value=anyGuess(head[i]||"");sel.push(x)}
   const bar=add("div");bar.className="actions";const ok=add("button","রেকর্ড যোগ করুন",bar),no=add("button","বাতিল",bar);ok.className="primary";no.className="secondary";ok.type=no.type="button";no.onclick=()=>ov.remove();
   ok.onclick=async()=>{const have=new Set(RECORDS.map(r=>recKey(r))),list=[];let dup=0;
-    data.forEach(row=>{const r={};fields.forEach(k=>r[k]="");sel.forEach((x,i)=>{const v=String(row[i]||"").trim();if(!x.value||!v)return;const ks=x.value.split("|"),ls=v.split("\n");ks.forEach((k,j)=>{const part=ks.length>1?(j?ls.slice(1).join(" "):ls[0]):ls.join(" ");if(part)r[k]=r[k]?r[k]+" "+part:part})});
+    data.forEach(row=>{const r={};fields.forEach(k=>r[k]="");sel.forEach((x,i)=>{let v=String(row[i]||"").trim();if(!x.value||!v)return;if((x.value==="newDate"||x.value==="previousDate")&&/^\d{5}(\.\d+)?$/.test(v)){const n=Math.floor(+v);if(n>20000&&n<80000){const d=new Date(Math.round((n-25569)*86400000));v=[d.getUTCDate(),d.getUTCMonth()+1,d.getUTCFullYear()].map(z=>String(z).padStart(2,"0")).join("/")}}const ks=x.value.split("|"),ls=v.split("\n");ks.forEach((k,j)=>{const part=ks.length>1?(j?ls.slice(1).join(" "):ls[0]):ls.join(" ");if(part)r[k]=r[k]?r[k]+" "+part:part})});
       if(!r.husband&&!r.wife)return;r.previousDate=fixOldDate(r.previousDate);r.newDate=fixOldDate(r.newDate);const key=recKey(r);if(have.has(key)){dup++;return}have.add(key);const now=Date.now();list.push({id:uid(),created:now,updated:now,...r})});
     if(!list.length){alert(dup?"সব রেকর্ড আগে থেকেই আছে।":"অন্তত একটি ঘরে স্বামী বা স্ত্রীর নাম বাছুন।");return}
     const a=list[0];if(!confirm(`${toBn(list.length)}টি রেকর্ড যোগ হবে। প্রথমটি:\n\nস্বামী: ${a.husband}\nস্ত্রী: ${a.wife}\nঠিকানা: ${a.husbandAddress}\nমোহর: ${a.dower}\n\nঠিক আছে?`))return;
@@ -38142,6 +38143,60 @@ box.innerHTML='<p class="muted">বিজয় বায়ান্ন (Sutonn
 host.after(box);
 document.getElementById("dlBijoyX").onclick=()=>save("xlsx");
 document.getElementById("dlBijoyD").onclick=()=>save("docx");
+})();
+</script>
+<script>
+/* ---- Word-Inbox: ফোল্ডারে রাখা Word ফাইল থেকে নিজে নিজে নতুন রেকর্ড নেওয়া ---- */
+(function(){
+  const DONE="bibaherInboxDone",OFF="bibaherInboxOff";let busy=false,box,note;
+  const get=k=>{try{return localStorage.getItem(k)}catch(_){return null}};
+  const set=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
+  const say=t=>{if(note)note.textContent=t};
+  const ready=()=>HAS_DIR&&FS.dir&&FS.loaded&&!FS.readFail&&!FS.loading&&!FS.writing&&!FS.dirty;
+  async function scan(){
+    if(busy||get(OFF)==="1"||!ready())return;busy=true;
+    try{
+      if(!await fsPerm(false))return;
+      const dir=await FS.dir.getDirectoryHandle("Word-Inbox",{create:true});
+      let done={};try{done=JSON.parse(get(DONE))||{}}catch(_){}
+      const found=[],bad=[];
+      for await(const [name,h] of dir.entries()){
+        if(h.kind!=="file"||!/\.docx$/i.test(name)||name.startsWith("~$"))continue;
+        const f=await h.getFile(),mark=f.lastModified+":"+f.size;
+        if(done[name]===mark||Date.now()-f.lastModified<3000)continue;
+        try{found.push({name,mark,recs:await docxToIncoming(await f.arrayBuffer())})}
+        catch(_){bad.push(name)}
+      }
+      if(bad.length)say("⚠ পড়া যায়নি (১০ কলামের সারণি আছে কিনা দেখুন): "+bad.join(", "));
+      if(!found.length||!ready())return;
+      const now=Date.now(),both=(a,b,x,y)=>nmz(a[x])&&nmz(a[y])&&nmz(a[x])===nmz(b[x])&&nmz(a[y])===nmz(b[y]);
+      let added=0,same=0,skipped=0;
+      for(const file of found)for(const inc of file.recs){
+        inc.previousDate=fixOldDate(inc.previousDate);inc.newDate=fixOldDate(inc.newDate);
+        if(RECORDS.some(r=>(inc.id&&r.id===inc.id)||recKey(r)===recKey(inc))){same++;continue}
+        const near=RECORDS.find(r=>both(r,inc,"husband","wife")||both(r,inc,"book","serial"));
+        if(near&&!confirm(`মিল আছে এমন রেকর্ড আগে থেকেই আছে।\n\nআগের: ${near.husband||"—"} ও ${near.wife||"—"}\nনতুন (${file.name}): ${inc.husband||"—"} ও ${inc.wife||"—"}\n\nOK = নতুন রেকর্ড হিসেবে যোগ হবে\nCancel = বাদ যাবে`)){skipped++;continue}
+        const r={id:inc.id||uid(),created:inc.created||now,updated:now};
+        fields.forEach(k=>r[k]=inc[k]||"");RECORDS.push(r);added++;
+      }
+      if(added){renderRecords();refreshSerial();const res=await pushNow();tgQueue();
+        if(!res.ok){say("⚠ ফাইলে লেখা যায়নি: "+res.err);return}
+        toast(`Word-Inbox থেকে ${added}টি নতুন রেকর্ড জমা হয়েছে ✓`)}
+      found.forEach(f=>done[f.name]=f.mark);set(DONE,JSON.stringify(done));
+      if(!bad.length)say(`শেষ বার: ${added}টি নতুন, ${same}টি আগে থেকেই ছিল, ${skipped}টি বাদ।`);
+    }catch(e){say("⚠ Word-Inbox পড়া যায়নি: "+(e&&e.message||e))}
+    finally{busy=false}
+  }
+  window.scanInbox=scan;
+  const at=document.getElementById("fileStatus");
+  if(at&&HAS_DIR){
+    box=document.createElement("div");box.className="notice";
+    box.innerHTML='<label class="chk"><input type="checkbox"> Word-Inbox থেকে অটোমেটিক যোগ</label><div>রেকর্ডের ফোল্ডারের ভেতরের <b>Word-Inbox</b> ফোল্ডারে Word ফাইল রাখুন (১০ কলামের সারণি)।</div><div></div>';
+    note=box.lastChild;const c=box.querySelector("input");c.checked=get(OFF)!=="1";
+    c.onchange=()=>{set(OFF,c.checked?"0":"1");if(c.checked)scan()};
+    at.after(box);
+  }
+  setInterval(scan,10000);window.addEventListener("focus",()=>setTimeout(scan,1500));
 })();
 </script>
 </body></html>
