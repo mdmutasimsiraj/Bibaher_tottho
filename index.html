@@ -256,6 +256,24 @@ html[data-color]:not([data-color=green]) body :is(.primary){background:var(--gre
 html[data-color]:not([data-color=green]) body :is(h3,summary,#marriageForm label,.nums b,.book-h){color:var(--green)}
 html[data-theme=dark][data-color] body :is(#marriageForm h3,#marriageForm label,h3,summary,.secondary,.tab:not(.active),.nums>div,.nums b,.rep-t th,.book-h){color:var(--ink)!important}
 }
+/* v70: মাঝখানে সার্চ */
+.sbox{width:min(100%,640px);margin:4px auto 14px;border:2px solid transparent;background:linear-gradient(var(--paper),var(--paper)) padding-box,linear-gradient(100deg,#2563eb,#8b3fc7,#d6336c,#e8a317) border-box;padding:4px 6px 4px 18px;box-shadow:0 8px 24px #3b2f8a26;transition:box-shadow .2s}
+.sbox:focus-within{box-shadow:0 0 0 4px #8b3fc733,0 10px 28px #3b2f8a33}
+.sbox>span{font-size:19px}
+html body .sbox input.search{text-align:center;font-size:13pt!important}
+.sbox:has(input:placeholder-shown){padding-right:18px}
+.sbox:has(input:placeholder-shown) button{display:none}
+/* v71: ভাসমান সার্চ জানালা */
+#sShade{position:fixed;inset:0;z-index:800;background:#140f2ecc}
+#sPanel{position:fixed;z-index:802;left:50%;transform:translateX(-50%);top:calc(38vh + 70px);width:min(94vw,680px);max-height:calc(62vh - 90px);display:flex;flex-direction:column;gap:8px}
+#sResults{overflow:auto;background:var(--paper);color:var(--ink);border-radius:18px;padding:4px 10px;min-height:0}
+#sClose{align-self:center;background:var(--paper);color:var(--ink);border-radius:999px}
+body.searching{overflow:hidden}
+body.searching .sbox{position:fixed;z-index:802;left:50%;transform:translateX(-50%);top:38vh;width:min(94vw,680px);margin:0}
+body.searching:has(#search:not(:placeholder-shown)) .sbox{top:12px}
+body.searching:has(#search:not(:placeholder-shown)) #sPanel{top:78px;max-height:calc(100vh - 90px)}
+body.searching:has(#search:placeholder-shown) #sResults{display:none}
+@supports(height:100dvh){body.searching:has(#search:not(:placeholder-shown)) #sPanel{max-height:calc(100dvh - 90px)}}
 </style>
 </head>
 <body>
@@ -418,6 +436,15 @@ html[data-theme=dark][data-color] body :is(#marriageForm h3,#marriageForm label,
 <div id="exitConfirm" class="modal hidden" style="align-items:center"><div class="modal-card" style="border-radius:18px;max-width:420px"><h3>অ্যাপ থেকে বের হবেন?</h3><p id="exitMsg">আপনি কি সত্যিই অ্যাপ থেকে বের হতে চান?</p><div class="actions"><button class="danger" id="exitYes" type="button">হ্যাঁ, বের হব</button><button class="primary" id="exitNo" type="button">না, থাকব</button></div></div></div>
 <div id="historyModal" class="modal hidden"><div class="modal-card" style="max-height:85vh;overflow:auto"><h3>পরিবর্তনের ইতিহাস</h3><p class="muted">সর্বশেষ ১০০টি সংরক্ষণ ও সম্পাদনার তথ্য।</p><div id="historyList"></div><div class="actions"><button class="quiet" id="historyClose" type="button">বন্ধ</button></div></div></div><div id="detail" class="modal hidden"><div class="modal-card"><h3 id="detailTitle"></h3><div id="detailBody"></div><div class="actions"><button class="primary" id="detailEdit">সম্পাদনা</button><button class="secondary" id="detailWord">Word</button><button class="quiet" id="detailClose">বন্ধ</button></div></div></div>
 <datalist id="dlFathers"></datalist><datalist id="dlBook"></datalist><datalist id="dlFee"></datalist>
+<div id="sShade" class="hidden"></div>
+<div id="sPanel" class="hidden" role="dialog" aria-label="সার্চ"><div id="sResults"></div><button type="button" id="sClose">বন্ধ করুন</button></div>
+<script>(function(){var g=function(i){return document.getElementById(i)},inp=g("search"),list=g("recordList"),mark=document.createComment("recordList"),on=false;
+function open(){if(on)return;on=true;list.before(mark);g("sResults").append(list);g("sShade").classList.remove("hidden");g("sPanel").classList.remove("hidden");document.body.classList.add("searching")}
+function close(){if(!on)return;on=false;mark.replaceWith(list);g("sShade").classList.add("hidden");g("sPanel").classList.add("hidden");document.body.classList.remove("searching");inp.blur()}
+inp.addEventListener("focus",open);inp.addEventListener("click",open);inp.addEventListener("input",open);
+g("sShade").onclick=close;g("sClose").onclick=close;
+document.addEventListener("keydown",function(e){if(on&&(e.key==="Escape"||(e.key==="Enter"&&e.target===inp)))close()});
+g("sResults").addEventListener("click",function(e){if(e.target.closest("button"))setTimeout(close,0)})})()</script>
 <div id="toast"></div>
 <div id="printArea"></div>
 <script>
