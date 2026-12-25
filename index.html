@@ -129,7 +129,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
 
 <section id="records" class="panel hidden">
 <h2>সংরক্ষিত রেকর্ড</h2>
-<div class="notice">রেকর্ডের <strong>"মুছুন"</strong> বাটন চাপলে রেকর্ডটি শুধু অ্যাপের তালিকা থেকে সরে; Word, Excel ও PDF ফাইলে থেকে যায়। ফিরিয়ে আনতে <strong>"হারানো / মোছা রেকর্ড ফেরান"</strong> চাপুন।</div>
+<div class="notice"><strong>"শুধু অ্যাপ থেকে মুছুন"</strong> চাপলে রেকর্ডটি Word, Excel ও PDF ফাইলে থেকে যায়। <strong>"সব জায়গা থেকে মুছুন"</strong> চাপলে অ্যাপ ও ফাইল সব জায়গা থেকে মুছে যায়। ফিরিয়ে আনতে <strong>"হারানো / মোছা রেকর্ড ফেরান"</strong> চাপুন।</div>
 <div class="grid filters">
 <div class="field"><label for="sortBy">সাজান</label><select id="sortBy"><option value="book">বহি ও পৃষ্ঠা অনুযায়ী</option><option value="new">সর্বশেষ আগে</option><option value="old">পুরোনো আগে</option><option value="serial">সাল ক্রমিক অনুযায়ী</option><option value="name">নাম অনুযায়ী</option></select></div>
 <div class="field"><label for="filterBook">বহি নং</label><select id="filterBook"><option value="">সব বহি</option></select></div>
@@ -36620,12 +36620,14 @@ async function currentList(){return applyFilters(await all())}
 let localReady=false;
 function localSave(){if(HAS_DIR||!localReady)return true;try{localStorage.setItem("bibaherRecords",JSON.stringify(RECORDS));return true}catch(_){alert("⚠ ফোনে রেকর্ড জমা হয়নি। এখনই Word নামিয়ে রাখুন।");return false}}
 function localLoad(){if(HAS_DIR)return;try{const t=localStorage.getItem("bibaherRecords");if(t){const l=JSON.parse(t);if(Array.isArray(l))RECORDS=l}localReady=true}catch(_){alert("⚠ ফোনে রাখা রেকর্ড পড়া যায়নি। টেলিগ্রাম বা Word ফাইল থেকে আনুন।")}}
+const OPEN_BOOKS=new Set();
 async function renderRecords(){localSave();const hid=lsGet(HIDE,{}),list=(await all()).filter(r=>!isHidden(r.id,hid)),filtered=applyFilters(list);const qt=searchTokens($("search").value);refreshExtras(list);$("count").textContent=`মোট ${list.length}টি · দেখানো হচ্ছে ${filtered.length}টি`+(APPROX?" · হুবহু মেলেনি, কাছাকাছি ফলাফল":"");const root=$("recordList");root.replaceChildren();if(!filtered.length){root.innerHTML='<p class="muted">কোনো রেকর্ড পাওয়া যায়নি।</p>';return}let last=null;const grouped=$("sortBy").value==="book";
-filtered.forEach(x=>{const bk=bkKey(x.book);if(grouped&&bk!==last){last=bk;const g=filtered.filter(r=>bkKey(r.book)===bk),h3=document.createElement("div"),n=document.createElement("b"),s=document.createElement("span");h3.className="book-h";n.textContent=bk?"বহি "+bk:"বহি নং নেই";s.textContent=`${toBn(g.length)}টি রেকর্ড, ফি ${money(g.reduce((t,r)=>t+feeOf(r),0))}`;h3.append(n,s);root.append(h3)}
-const card=document.createElement("div");card.className="record";const title=document.createElement("strong");hl(title,x.husband||"—",qt);title.append(" ও ");hl(title,x.wife||"—",qt);
+const boxes=new Map(),searching=["search","filterBook","dateFrom","dateTo"].some(id=>$(id).value.trim());
+[...new Set(filtered.map(r=>bkKey(r.book)))].sort((a,b)=>numOf(a)-numOf(b)).forEach(bk=>{const g=filtered.filter(r=>bkKey(r.book)===bk),d=document.createElement("details"),m=document.createElement("summary"),n=document.createElement("b"),s=document.createElement("span");d.className="book-folder";d.open=searching||OPEN_BOOKS.has(bk);m.style.cssText="cursor:pointer;padding:14px 8px;border:1px solid #c9d6cf;border-radius:10px;margin:8px 0";n.textContent=bk?"📁 বহি "+bk:"📁 বহি নং নেই";s.textContent=` — ${toBn(g.length)}টি রেকর্ড, ফি ${money(g.reduce((t,r)=>t+feeOf(r),0))}`;m.append(n,s);m.onclick=()=>{d.open?OPEN_BOOKS.delete(bk):OPEN_BOOKS.add(bk)};d.append(m);boxes.set(bk,d);root.append(d)});
+filtered.forEach(x=>{const card=document.createElement("div");card.className="record";const title=document.createElement("strong");hl(title,x.husband||"—",qt);title.append(" ও ");hl(title,x.wife||"—",qt);
 const mk=items=>{if(!items.some(i=>i[1]))return null;const d=document.createElement("div");d.className="meta";items.forEach(([l,v],i)=>{if(i)d.append(" · ");d.append(l+": ");hl(d,v||"—",qt)});return d};
 const lines=[mk([["স্বামীর পিতা",x.husbandFather],["ঠিকানা",x.husbandAddress]]),mk([["স্ত্রীর পিতা",x.wifeFather],["ঠিকানা",x.wifeAddress]]),mk([["আগের তারিখ",x.previousDate],["নতুন তারিখ",x.newDate||x.date],["সাল ক্রমিক",x.serial],["বহি",x.book]])].filter(Boolean);
-const actions=document.createElement("div");actions.className="record-actions";const view=document.createElement("button");view.className="primary";view.textContent="বিস্তারিত";view.onclick=()=>showDetail(x);const edit=document.createElement("button");edit.className="secondary";edit.textContent="সম্পাদনা";edit.onclick=()=>editRecord(x);const word=document.createElement("button");word.className="secondary";word.textContent="Word";word.onclick=()=>downloadWord([x],`bibaher-record-${x.serial||"record"}.docx`);const del=document.createElement("button");del.className="secondary";del.style.color="#c62828";del.textContent="মুছুন";del.onclick=()=>deleteRecord(x.id);actions.append(view,edit,word,del);const pg=document.createElement("div");pg.className="pg";pg.textContent=x.page?"পৃষ্ঠা "+x.page:"পৃষ্ঠা নেই";card.append(pg,title,...lines,actions);root.append(card)})}
+const actions=document.createElement("div");actions.className="record-actions";const view=document.createElement("button");view.className="primary";view.textContent="বিস্তারিত";view.onclick=()=>showDetail(x);const edit=document.createElement("button");edit.className="secondary";edit.textContent="সম্পাদনা";edit.onclick=()=>editRecord(x);const word=document.createElement("button");word.className="secondary";word.textContent="Word";word.onclick=()=>downloadWord([x],`bibaher-record-${x.serial||"record"}.docx`);const del=document.createElement("button");del.className="secondary";del.style.color="#c62828";del.textContent="শুধু অ্যাপ থেকে মুছুন";del.onclick=()=>deleteRecord(x.id);const delAll=document.createElement("button");delAll.className="secondary";delAll.style.cssText="background:#c62828;color:#fff";delAll.textContent="সব জায়গা থেকে মুছুন";delAll.onclick=()=>deleteEverywhere(x.id);actions.append(view,edit,word,del,delAll);const pg=document.createElement("div");pg.className="pg";pg.textContent=x.page?"পৃষ্ঠা "+x.page:"পৃষ্ঠা নেই";card.append(pg,title,...lines,actions);boxes.get(bkKey(x.book)).append(card)})}
 function editRecord(x){fields.forEach(k=>$(k).value=(k==="newDate"?(x.newDate||x.date||""):(x[k]||"")));$("recordId").value=x.id;$("formTitle").textContent="রেকর্ড সম্পাদনা";$("saveBtn").textContent="পরিবর্তন সংরক্ষণ";showTab("entry");window.scrollTo({top:0,behavior:"smooth"})}
 ["search","sortBy","filterBook","dateFrom","dateTo"].forEach(id=>$(id).addEventListener(id==="sortBy"||id==="filterBook"?"change":"input",renderRecords));
 $("search").addEventListener("input",()=>{if($("search").value.trim()&&$("records").classList.contains("hidden"))showTab("records")});
@@ -37673,6 +37675,14 @@ async function deleteRecord(id){
   if(!await setHidden(id,1))return;
   if($("recordId").value===id)clearForm();$("detail").classList.add("hidden");
   addChangeLog("delete",r);await renderRecords();toast("অ্যাপ থেকে মোছা হয়েছে, ফাইলে আছে")}
+async function deleteEverywhere(id){
+  if(HAS_DIR&&(!FS.dir||!FS.loaded||FS.readFail)){alert("আগে ফোল্ডারের ফাইল পড়া হতে দিন।");return}
+  const r=RECORDS.find(x=>x.id===id);if(!r||!confirm(`"${r.husband||"—"} ও ${r.wife||"—"}" রেকর্ডটি সব জায়গা থেকে মুছবেন?\n\nঅ্যাপ, Word, Excel ও PDF থেকে মুছে যাবে।`))return;
+  const t=lsGet(TRASH,[]).filter(x=>x.id!==id);t.unshift(r);if(!lsSet(TRASH,t.slice(0,50)))return;
+  const g=lsGet(GONE,{}),p=lsGet(PEND,{});if(HAS_DIR){g[id]=1;lsSet(GONE,g)}delete p[id];lsSet(PEND,p);
+  RECORDS=RECORDS.filter(x=>x.id!==id);if($("recordId").value===id)clearForm();$("detail").classList.add("hidden");
+  addChangeLog("delete",r);writeAutoBackup();renderRecords();
+  if(HAS_DIR){await recycleDetect(RECORDS);await pushNow()}tgQueue();toast("রেকর্ড মোছা হয়েছে")}
 $("restoreBtn").onclick=async()=>{
   if(HAS_DIR&&(!FS.loaded||FS.readFail)){alert("আগে ফোল্ডারের ফাইল পড়া হতে দিন।");return}
   const have=new Set(RECORDS.map(r=>r.id)),m=new Map();
