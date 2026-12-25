@@ -10,7 +10,7 @@ Set lnk = sh.CreateShortcut(desk & "\" & nm & ".lnk")
 lnk.TargetPath = "wscript.exe"
 lnk.Arguments = """" & dir & "\Start-Bibaher-Tottho.vbs"""
 lnk.WorkingDirectory = dir
-lnk.IconLocation = dir & "\bibaher-logo2.ico"
+lnk.IconLocation = dir & "\bibaher-logo3.ico"
 lnk.Description = "Bibaher Tottho"
 lnk.Save
 MsgBox "Desktop shortcut created. Double-click it to open the app.", 64, "Bibaher Tottho"
