@@ -36811,13 +36811,15 @@ if(HAS_DIR&&!FS.dir){alert("আগে 'সেটিংস' ট্যাবে �
 if(HAS_DIR&&(!FS.loaded||FS.readFail)){alert("ফাইল এখনও পড়া হয়নি। ওপরের বার্তা দেখে অনুমতি দিন বা 'ফাইল থেকে আবার পড়ুন' চাপুন।");return}
 const isNew=!$("recordId").value;const id=$("recordId").value||uid();const existing=RECORDS;const vals=values();
 if(!checkDate("আগের তারিখ",vals.previousDate)||!checkDate("নতুন তারিখ",vals.newDate))return;
-if(!$("recordId").value){
+{
   const nm=s=>toEn(String(s||"")).replace(/\s+/g," ").trim().toLowerCase();
-  const dup=existing.find(x=>nm(x.husband)&&nm(x.husband)===nm(vals.husband)&&nm(x.wife)===nm(vals.wife));
-  if(dup&&!confirm(`এই স্বামী-স্ত্রীর নামে আগে রেকর্ড আছে (সাল ক্রমিক: ${dup.serial||"—"}, বহি: ${dup.book||"—"})। তবুও নতুন রেকর্ড সংরক্ষণ করবেন?`))return;
-  const sdup=vals.serial&&existing.find(x=>nm(x.serial)===nm(vals.serial)&&nm(x.book)===nm(vals.book));
+  const old=existing.find(x=>x.id===id),others=existing.filter(x=>x.id!==id);
+  const changed=(...ks)=>!old||ks.some(k=>nm(old[k])!==nm(vals[k]));
+  const dup=changed("husband","wife")&&others.find(x=>nm(x.husband)&&nm(x.husband)===nm(vals.husband)&&nm(x.wife)===nm(vals.wife));
+  if(dup&&!confirm(`এই স্বামী-স্ত্রীর নামে আগে রেকর্ড আছে (সাল ক্রমিক: ${dup.serial||"—"}, বহি: ${dup.book||"—"})। তবুও সংরক্ষণ করবেন?`))return;
+  const sdup=vals.serial&&changed("serial","book")&&others.find(x=>nm(x.serial)===nm(vals.serial)&&nm(x.book)===nm(vals.book));
   if(sdup&&!confirm(`একই সাল ক্রমিক ও বহি নম্বর আগের রেকর্ডে আছে (${sdup.husband||"—"} ও ${sdup.wife||"—"})। তবুও সংরক্ষণ করবেন?`))return;
-  const pdup=vals.page&&vals.book&&existing.find(x=>nm(x.page)===nm(vals.page)&&nm(x.book)===nm(vals.book));
+  const pdup=vals.page&&vals.book&&changed("page","book")&&others.find(x=>nm(x.page)===nm(vals.page)&&nm(x.book)===nm(vals.book));
   if(pdup&&!confirm(`একই বহির একই পৃষ্ঠা নম্বর আগের রেকর্ডে আছে (${pdup.husband||"—"} ও ${pdup.wife||"—"})। তবুও সংরক্ষণ করবেন?`))return;
 }
 const prev=existing.find(x=>x.id===id);const rec={...vals,id,created:(prev&&prev.created)||Date.now(),updated:Date.now()};
@@ -36871,14 +36873,14 @@ let localReady=false;
 function localSave(){if(HAS_DIR||!localReady)return true;try{localStorage.setItem("bibaherRecords",JSON.stringify(RECORDS));return true}catch(_){alert("⚠ ফোনে রেকর্ড জমা হয়নি। এখনই Word নামিয়ে রাখুন।");return false}}
 function localLoad(){if(HAS_DIR)return;try{const t=localStorage.getItem("bibaherRecords");if(t){const l=JSON.parse(t);if(Array.isArray(l))RECORDS=l}localReady=true}catch(_){alert("⚠ ফোনে রাখা রেকর্ড পড়া যায়নি। টেলিগ্রাম বা Word ফাইল থেকে আনুন।")}}
 const OPEN_BOOKS=new Set();
-async function renderRecords(){localSave();if(!$("report").classList.contains("hidden"))renderReport();const hid=lsGet(HIDE,{}),list=(await all()).filter(r=>!isHidden(r.id,hid)),filtered=applyFilters(list);const qt=searchTokens($("search").value);refreshExtras(list);$("count").textContent=`মোট ${list.length}টি · দেখানো হচ্ছে ${filtered.length}টি`+(APPROX?" · হুবহু মেলেনি, কাছাকাছি ফলাফল":"");const root=$("recordList");root.replaceChildren();if(!filtered.length){root.innerHTML='<p class="muted">কোনো রেকর্ড পাওয়া যায়নি।</p>';extraHits();return}let last=null;const grouped=$("sortBy").value==="book";
+async function renderRecords(){localSave();if(!$("report").classList.contains("hidden"))renderReport();const hid=lsGet(HIDE,{}),list=(await all()).filter(r=>!isHidden(r.id,hid)),filtered=applyFilters(list);const qt=searchTokens($("search").value);refreshExtras(list);$("count").textContent=`মোট ${list.length}টি · দেখানো হচ্ছে ${filtered.length}টি`+(APPROX?" · হুবহু মেলেনি, কাছাকাছি ফলাফল":"");const root=$("recordList");root.replaceChildren();if(!filtered.length){root.innerHTML='<p class="muted">কোনো রেকর্ড পাওয়া যায়নি।</p>';bijoyBar();extraHits();return}let last=null;const grouped=$("sortBy").value==="book";
 const boxes=new Map(),searching=["search","filterBook","dateFrom","dateTo"].some(id=>$(id).value.trim());
 [...new Set(filtered.map(r=>bkKey(r.book)))].sort((a,b)=>numOf(a)-numOf(b)).forEach(bk=>{const g=filtered.filter(r=>bkKey(r.book)===bk),d=document.createElement("details"),m=document.createElement("summary"),n=document.createElement("b"),s=document.createElement("span");d.className="book-folder";d.open=searching||OPEN_BOOKS.has(bk);m.style.cssText="cursor:pointer;padding:14px 8px;border:1px solid #c9d6cf;border-radius:10px;margin:8px 0";n.textContent=bk?"📁 বহি "+bk:"📁 বহি নং নেই";s.textContent=` — ${toBn(g.length)}টি রেকর্ড, ফি ${money(g.reduce((t,r)=>t+feeOf(r),0))}`;m.append(n,s);m.onclick=()=>{d.open?OPEN_BOOKS.delete(bk):OPEN_BOOKS.add(bk)};d.append(m);boxes.set(bk,d);root.append(d)});
 filtered.forEach(x=>{const card=document.createElement("div");card.className="record";const title=document.createElement("strong");hl(title,x.husband||"—",qt);if(x.wife){title.append(" ও ");hl(title,x.wife,qt)}
 const mk=items=>{if(!items.some(i=>i[1]))return null;const d=document.createElement("div");d.className="meta";items.forEach(([l,v],i)=>{if(i)d.append(" · ");d.append(l+": ");hl(d,v||"—",qt)});return d};
 const lines=[mk([["স্বামীর পিতা",x.husbandFather],["ঠিকানা",x.husbandAddress]]),mk([["স্ত্রীর পিতা",x.wifeFather],["ঠিকানা",x.wifeAddress]]),mk([["আগের তারিখ",x.previousDate],["নতুন তারিখ",x.newDate||x.date]])].filter(Boolean);
 const nums=document.createElement("div");nums.className="nums";[["ক্রমিক",x.serial],["বহি",x.book],["পৃষ্ঠা",x.page]].forEach(([k,v])=>{const c=document.createElement("div"),l=document.createElement("small"),n=document.createElement("b");l.textContent=k;hl(n,v||"—",qt);c.append(l,n);nums.append(c)});
-const actions=document.createElement("div");actions.className="record-actions";const view=document.createElement("button");view.className="primary";view.textContent="বিস্তারিত";view.onclick=()=>showDetail(x);const edit=document.createElement("button");edit.className="secondary";edit.textContent="সম্পাদনা";edit.onclick=()=>editRecord(x);const word=document.createElement("button");word.className="secondary";word.textContent="Word";word.onclick=()=>downloadWord([x],`bibaher-record-${x.serial||"record"}.docx`);const del=document.createElement("button");del.className="secondary";del.style.color="#c62828";del.textContent="শুধু অ্যাপ থেকে মুছুন";del.onclick=()=>deleteRecord(x.id);const delAll=document.createElement("button");delAll.className="secondary";delAll.style.cssText="background:#c62828;color:#fff";delAll.textContent="সব জায়গা থেকে মুছুন";delAll.onclick=()=>deleteEverywhere(x.id);actions.append(view,edit,word,del,delAll);const pg=document.createElement("div");pg.className="pg";pg.textContent=x.page?"পৃষ্ঠা "+x.page:"পৃষ্ঠা নেই";card.append(title,nums,...lines,actions);boxes.get(bkKey(x.book)).append(card)});extraHits()}
+const actions=document.createElement("div");actions.className="record-actions";const view=document.createElement("button");view.className="primary";view.textContent="বিস্তারিত";view.onclick=()=>showDetail(x);const edit=document.createElement("button");edit.className="secondary";edit.textContent="সম্পাদনা";edit.onclick=()=>editRecord(x);const word=document.createElement("button");word.className="secondary";word.textContent="Word";word.onclick=()=>downloadWord([x],`bibaher-record-${x.serial||"record"}.docx`);const del=document.createElement("button");del.className="secondary";del.style.color="#c62828";del.textContent="শুধু অ্যাপ থেকে মুছুন";del.onclick=()=>deleteRecord(x.id);const delAll=document.createElement("button");delAll.className="secondary";delAll.style.cssText="background:#c62828;color:#fff";delAll.textContent="সব জায়গা থেকে মুছুন";delAll.onclick=()=>deleteEverywhere(x.id);actions.append(view,edit,word,del,delAll);const pg=document.createElement("div");pg.className="pg";pg.textContent=x.page?"পৃষ্ঠা "+x.page:"পৃষ্ঠা নেই";card.append(title,nums,...lines,actions);boxes.get(bkKey(x.book)).append(card)});boxes.forEach((box,key)=>{const b=document.createElement("button");b.type="button";b.className="secondary reseq";b.textContent="🔢 এই বহির পৃষ্ঠা ও ক্রম ঠিক করুন";b.onclick=()=>reseqBook(key);box.append(b)});bijoyBar();extraHits()}
 /* ---- সার্চে: রেজিস্টারে না থাকা কিন্তু Word ফাইলে থাকা তথ্য দেখানো ---- */
 const WCACHE=new Map();let extraSeq=0,OLD_DOC=0,OLD_BAD=[];
 /* পুরোনো Word ফাইল পড়া: ইউনিকোড ও বিজয় (SutonnyMJ) দুটোই, ১০ কলাম বা শিরোনামওয়ালা অন্য সারণি */
@@ -36953,6 +36955,66 @@ async function extraHits(){
         if(lsGet(TRASH,[]).some(x=>x.id===rec.id))makeRoom(rec);goneDel(rec.id);RECORDS.push(rec);addChangeLog("new",rec);writeAutoBackup();await pushNow();tgQueue()}
       await renderRecords();refreshSerial();toast("রেজিস্টারে যোগ হয়েছে ✓")};
     root.append(card)})}
+/* ---- রেজিস্টারে ঢুকে যাওয়া বিজয় লেখা ইউনিকোড করা ও হুবহু ডুপ্লিকেট সরানো (বাটন চাপলে তবেই) ---- */
+const TXT=["husband","wife","husbandFather","wifeFather","husbandAddress","wifeAddress","dower","remarks","book","serial","page","fee"];
+function isBijoyRec(r){const t=["husband","wife","husbandFather","wifeFather","husbandAddress","wifeAddress"].map(k=>r[k]||"").join(" ").trim();return!/[\u0980-\u09FF]/.test(t)&&!!window.bijoyLooksLike&&(window.bijoyLooksLike(t)||/[\u00B2\u00B3]|(^|\s)(Av|Bm|†|‡)/.test(t))}
+function fixedRec(r){const o={...r};
+  if(isBijoyRec(r))TXT.forEach(k=>{const v=o[k]||"";if(!/[\u0980-\u09FF]/.test(v)&&/[^0-9\s\/.,()\-:]/.test(v))o[k]=window.bijoyToUni(v)});
+  const two=String(o.newDate||"").trim().split(/\s+/);if(two.length===2&&!o.previousDate&&two.every(d=>/\d\/\S+\//.test(toEn(d)))){o.newDate=two[0];o.previousDate=two[1]}
+  return o}
+function dupKey(r){const n=v=>toEn(v||"").normalize("NFC").replace(/\s+/g,"").trim(),d=v=>n(v).replace(/^(\d{1,2}[\/.-]\d{1,2}[\/.-])(\d\d)$/,"$120$2");
+  return [n(r.husband),n(r.wife),n(r.husbandFather),n(r.serial),n(r.book),n(r.page),d(r.newDate)].join("|")}
+function cleanPlan(){const keep=new Map(),drop=[];let conv=0;
+  RECORDS.forEach(r=>{const o=fixedRec(r);if(TXT.some(k=>o[k]!==r[k])||o.newDate!==r.newDate)conv++;
+    const k=(o.husband||o.wife)&&o.serial?dupKey(o):"id:"+o.id,had=keep.get(k);
+    if(!had){keep.set(k,o);return}
+    const long=v=>/\d{4}/.test(toEn(v||""));["newDate","previousDate"].forEach(f=>{if(long(o[f])&&!long(had[f]))had[f]=o[f]});
+    fields.forEach(f=>{if(!had[f]&&o[f])had[f]=o[f]});drop.push(r)});
+  return{keep:[...keep.values()],drop,conv}}
+function bijoyBar(){
+  let bar=$("bijoyBar");const need=RECORDS.some(isBijoyRec);
+  if(!need){if(bar)bar.remove();return}
+  if(bar)return;
+  bar=document.createElement("div");bar.id="bijoyBar";bar.className="notice";
+  const t=document.createElement("div");t.textContent="কিছু রেকর্ড বিজয় ফন্টের লেখায় আছে, তাই এলোমেলো দেখাচ্ছে।";
+  const b=document.createElement("button");b.type="button";b.textContent="বিজয় → ইউনিকোড করুন ও ডুপ্লিকেট সরান";b.style.marginTop="8px";b.onclick=cleanBijoy;
+  bar.append(t,b);$("recordList").before(bar)}
+async function cleanBijoy(){
+  if(HAS_DIR&&(!FS.dir||!FS.loaded||FS.readFail)){alert("আগে ফোল্ডারের ফাইল পড়া হতে দিন।");return}
+  const{keep,drop,conv}=cleanPlan(),sample=keep.slice(0,3).map(r=>`${r.husband} ও ${r.wife}`).join("\n");
+  if(!confirm(`${toBn(conv)}টি রেকর্ড ঠিক করা হবে, ${toBn(drop.length)}টি ডুপ্লিকেট সরানো হবে, থাকবে ${toBn(keep.length)}টি।\n\nনমুনা:\n${sample}\n\nWord ও Excel ফাইল বন্ধ করে OK চাপুন।`))return;
+  try{if(HAS_DIR){const d=await FS.dir.getDirectoryHandle("Backup-Bijoy",{create:true}),n=Date.now();
+    await writeTo(await d.getFileHandle(`before-${n}.xlsx`,{create:true}),await buildXlsx(RECORDS));
+    await writeTo(await d.getFileHandle(`before-${n}.docx`,{create:true}),await downloadWord(RECORDS,"__blob"))}}
+  catch(e){alert("ব্যাকআপ রাখা যায়নি, তাই কিছু বদলানো হয়নি: "+(e&&e.message||e));return}
+  const g=lsGet(GONE,{}),pd=lsGet(PEND,{}),ids=new Set(keep.map(r=>r.id));
+  drop.forEach(r=>{if(!ids.has(r.id)){if(HAS_DIR)g[r.id]=1;delete pd[r.id]}});lsSet(GONE,g);lsSet(PEND,pd);
+  const old=new Map(RECORDS.map(r=>[r.id,JSON.stringify(r)]));
+  RECORDS=keep.map(r=>JSON.stringify(r)===old.get(r.id)?r:{...r,updated:Date.now()});
+  writeAutoBackup();await renderRecords();refreshSerial();
+  if(HAS_DIR)await pushNow();tgQueue();toast("ঠিক করা হয়েছে ✓")}
+/* ---- একটি বহির পৃষ্ঠা ও সাল ক্রমিক পরপর সাজানো (বাটন চাপলে) ---- */
+function setNum(v,n){const m=String(v||"").trim().match(/^([\u09E6-\u09EF0-9]+)([\s\S]*)$/);if(!m)return v;const t=String(n).padStart(m[1].length,"0");return(/[\u09E6-\u09EF]/.test(m[1])?toBn(t):t)+m[2]}
+async function reseqBook(key){
+  if(HAS_DIR&&(!FS.dir||!FS.loaded||FS.readFail)){alert("আগে ফোল্ডারের ফাইল পড়া হতে দিন।");return}
+  const list=RECORDS.filter(r=>bkKey(r.book)===key).sort((a,b)=>(leadNum(a.page)-leadNum(b.page))||(leadNum(a.serial)-leadNum(b.serial))||(a.created-b.created));
+  if(!list.length)return;
+  const ask=(q,d)=>{const v=prompt(q,d);if(v===null)return null;const n=parseInt(toEn(v),10);return n>0?n:null};
+  const p0=ask("এই বহির প্রথম রেকর্ডের পৃষ্ঠা নং কত হবে?","1");if(!p0)return;
+  const s0=ask("প্রথম রেকর্ডের সাল ক্রমিক কত হবে?",String(Math.max(1,leadNum(list[0].serial))));if(!s0)return;
+  const tail=v=>toEn(v||"").replace(/\s/g,"").replace(/^\d+/,""),next=new Map([[tail(list[0].serial),s0]]);
+  let pg=p0;
+  const plan=list.map(r=>{const o={page:r.page,serial:r.serial};
+    if(leadNum(r.page)>0)o.page=setNum(r.page,pg++);
+    if(leadNum(r.serial)>0){const k=tail(r.serial);if(!next.has(k))next.set(k,leadNum(r.serial));o.serial=setNum(r.serial,next.get(k));next.set(k,next.get(k)+1)}
+    return{r,o}}).filter(x=>x.o.page!==x.r.page||x.o.serial!==x.r.serial);
+  if(!plan.length){toast("ক্রম আগে থেকেই ঠিক আছে");return}
+  const ex=plan.slice(0,3).map(({r,o})=>`পৃষ্ঠা ${r.page||"—"} → ${o.page||"—"}, ক্রমিক ${r.serial||"—"} → ${o.serial||"—"}`).join("\n");
+  if(!confirm(`${toBn(plan.length)}টি রেকর্ডের নম্বর বদলাবে:\n\n${ex}\n\nকাগজের বহির সাথে মিললে OK চাপুন।`))return;
+  try{if(HAS_DIR){const d=await FS.dir.getDirectoryHandle("Backup-Bijoy",{create:true});await writeTo(await d.getFileHandle(`before-${Date.now()}.xlsx`,{create:true}),await buildXlsx(RECORDS))}}
+  catch(e){alert("ব্যাকআপ রাখা যায়নি, তাই কিছু বদলানো হয়নি।");return}
+  plan.forEach(({r,o})=>{r.page=o.page;r.serial=o.serial;r.updated=Date.now()});
+  writeAutoBackup();await renderRecords();refreshSerial();if(HAS_DIR)await pushNow();tgQueue();toast("ক্রম ঠিক হয়েছে ✓")}
 function editRecord(x){fields.forEach(k=>$(k).value=(k==="newDate"?(x.newDate||x.date||""):(x[k]||"")));$("recordId").value=x.id;$("formTitle").textContent="রেকর্ড সম্পাদনা";$("saveBtn").textContent="পরিবর্তন সংরক্ষণ";showTab("entry");window.scrollTo({top:0,behavior:"smooth"})}
 ["search","sortBy","filterBook","dateFrom","dateTo"].forEach(id=>$(id).addEventListener(id==="sortBy"||id==="filterBook"?"change":"input",renderRecords));
 $("search").addEventListener("input",()=>{if($("search").value.trim()&&$("records").classList.contains("hidden"))showTab("records")});
@@ -37266,7 +37328,8 @@ function reconcile(xs,ds){
   for(const d of drows){if(d.id||d.x)continue;const arr=keyMap.get(recKey(d.rec));if(arr&&arr.length){const r=arr.shift();d.x=r;d.id=r.id;matched.add(r.id)}}
   for(const d of drows){
     if(d.x){R.common.push({x:d.x,d});if(!d.hadId)R.needsPush=true;
-      const exp=wordCells(d.x).map(normCell),got=d.cells.map(normCell);
+      const dn=(c,i)=>normCell(i===4?String(c??"").split("\n").map(fixOldDate).join("\n"):c);
+      const exp=wordCells(d.x).map(dn),got=d.cells.map(dn);
       if(exp.some((e,i)=>e!==got[i]))R.diffs.push({x:d.x,d})}
     else if(d.id)R.onlyW.push(d);
     else R.freshW.push(d)}
@@ -37425,7 +37488,8 @@ async function buildPdf(list,opts){
       if(g.measureText(wd).width<=w){cur=wd;return}
       let part="";for(const ch of gr(wd)){if(g.measureText(part+ch).width>w&&part){out.push(part);part=ch}else part+=ch}cur=part});
     out.push(cur)});return out.length?out:[""]};
-  const newPage=title=>{cv=document.createElement("canvas");cv.width=W;cv.height=H;g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,W,H);pg++;pages.push(cv);
+  const toJpg=c=>c.toDataURL("image/jpeg",0.82);
+  const newPage=title=>{if(cv){pages[pages.length-1]=toJpg(cv);cv.width=cv.height=0}cv=document.createElement("canvas");cv.width=W;cv.height=H;g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,W,H);pg++;pages.push(cv);
     if(logo.naturalWidth){const z=title?104:44;g.drawImage(logo,M,title?8:2,z,z)}
     g.textBaseline="top";g.textAlign="center";g.fillStyle="#666";g.font="24px "+FONT;g.fillText(String(pg).replace(/[0-9]/g,d=>String.fromCharCode(0x09E6+Number(d))),W/2,14);
     y=48;
@@ -37442,9 +37506,9 @@ async function buildPdf(list,opts){
     g.textAlign="left";y+=h};
   if(opts&&opts.rows){
     newPage(opts.title||"রিপোর্ট");
-    opts.rows.forEach(v=>row(v,false));
+    {let n=0;for(const v of opts.rows){row(v,false);if(++n%40===0)await new Promise(r=>setTimeout(r))}}
   }else{
-    groupsAll.forEach(gp=>{newPage((opts&&opts.title)||volTitle(gp.book,gp.rows));gp.rows.forEach(r=>row(wordCells(r).map(String),false))});
+    {let n=0;for(const gp of groupsAll){newPage((opts&&opts.title)||volTitle(gp.book,gp.rows));for(const r of gp.rows){row(wordCells(r).map(String),false);if(++n%40===0)await new Promise(res=>setTimeout(res))}}}
   }
   // ছবি থেকে PDF
   const enc=new TextEncoder(),parts=[];let len=0;const offs=[];
@@ -37455,7 +37519,8 @@ async function buildPdf(list,opts){
   obj(2,"<< /Type /Pages /Count "+n+" /Kids ["+pages.map((_,i)=>(3+i*3)+" 0 R").join(" ")+"] >>");
   const PW=842,PH=Math.round(842*H/W);
   for(let i=0;i<n;i++){
-    const b=3+i*3,jpg=Uint8Array.from(atob(pages[i].toDataURL("image/jpeg",0.82).split(",")[1]),c=>c.charCodeAt(0));
+    if(i%5===4)await new Promise(r=>setTimeout(r));
+    const b=3+i*3,jpg=Uint8Array.from(atob((typeof pages[i]==="string"?pages[i]:toJpg(pages[i])).split(",")[1]),c=>c.charCodeAt(0));
     obj(b,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+PW+" "+PH+"] /Resources << /XObject << /Im0 "+(b+1)+" 0 R >> >> /Contents "+(b+2)+" 0 R >>");
     offs[b+1]=len;put((b+1)+" 0 obj\n<< /Type /XObject /Subtype /Image /Width "+W+" /Height "+H+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+jpg.length+" >>\nstream\n");put(jpg);put("\nendstream\nendobj\n");
     const cs="q "+PW+" 0 0 "+PH+" 0 0 cm /Im0 Do Q";
@@ -37705,6 +37770,7 @@ setupSuggest("husbandAddress");setupSuggest("wifeAddress");
 function bookCap(){try{return parseInt(toEn(localStorage.getItem("bookPages")||""),10)||0}catch(_){return 0}}
 function volTitle(book,rows){
   if(!book)return"বিবাহের তথ্য রেজিস্টার";
+  book=toBn(book);
   const cap=bookCap();if(!cap)return book+" ভলিয়ম পুরা";
   const mx=Math.max(-1,...rows.map(r=>leadNum(r.page)));
   return mx>=cap?book+" ভলিয়ম পুরা":book+" ভলিয়ম (চলছে)"}
@@ -38257,8 +38323,6 @@ async function isBijoy(buf,parts){
   return /SutonnyMJ/i.test(x)&&(x.match(/[\u0980-\u09FF]/g)||[]).length<20;
 }
 const guard=(name,parts)=>{const old=window[name];window[name]=async function(buf){if(await isBijoy(buf,parts))throw Error("bijoycopy");return old.apply(this,arguments)}};
-guard("readDocxLoose",["word/document.xml","word/styles.xml"]);
-guard("readXlsx",["xl/worksheets/sheet1.xml","xl/styles.xml","xl/sharedStrings.xml"]);
 const oldErr=window.fileErrText;window.fileErrText=e=>e&&e.message==="bijoycopy"?COPY_MSG:oldErr(e);
 
 async function save(kind){
@@ -38338,4 +38402,156 @@ document.getElementById("dlBijoyD").onclick=()=>save("docx");
   setInterval(scan,10000);window.addEventListener("focus",()=>setTimeout(scan,1500));
 })();
 </script>
+<script>
+/* সব বিজয় ফন্ট (…MJ / Sutonny): Word ও Excel পড়ার আগে ইউনিকোড করে নেওয়া। মূল ফাইল বদলায় না। */
+(()=>{
+  const MJ=v=>/MJ\b|Sutonny|Bijoy/i.test(v||""),BN=/[\u0980-\u09FF]/;
+  const all=(n,tag)=>Array.from(n.getElementsByTagName("*")).filter(e=>e.localName===tag);
+  const attrs=e=>e?Array.from(e.attributes).map(a=>a.value).join(" "):"";
+  const put=(t,v)=>{t.textContent=v;t.setAttribute("xml:space","preserve")};
+  const conv=list=>{if(!list.length)return;const v=list.map(t=>t.textContent).join("");if(BN.test(v))return;put(list[0],window.bijoyToUni(v));list.slice(1).forEach(t=>t.textContent="")};
+  async function unbijoy(buf){
+    let zip;try{zip=await JSZip.loadAsync(buf)}catch(_){return buf}
+    const read=async n=>zip.file(n)?new DOMParser().parseFromString(await zip.file(n).async("string"),"application/xml"):null;
+    const save=(n,x)=>zip.file(n,new XMLSerializer().serializeToString(x));
+    let changed=false;
+    const doc=await read("word/document.xml");
+    if(doc){
+      const st=await read("word/styles.xml"),styles=new Map();let def=false;
+      if(st){const d=all(st,"docDefaults")[0];def=!!d&&all(d,"rFonts").some(f=>MJ(attrs(f)));
+        all(st,"style").forEach(x=>{const f=all(x,"rFonts")[0],id=x.getAttribute("w:styleId");if(f)styles.set(id,MJ(attrs(f)));if(x.getAttribute("w:default")==="1"&&x.getAttribute("w:type")==="paragraph"&&f)def=MJ(attrs(f))})}
+      const styleOf=(n,tag)=>{const e=n&&all(n,tag)[0];return e?styles.get(e.getAttribute("w:val")):undefined};
+      all(doc,"p").forEach(p=>{const ps=styleOf(all(p,"pPr")[0],"pStyle");let group=[];
+        const flush=()=>{if(group.length){conv(group);changed=true}group=[]};
+        all(p,"r").forEach(r=>{const pr=Array.from(r.childNodes).find(c=>c.localName==="rPr"),f=pr&&all(pr,"rFonts")[0];
+          const mj=f?MJ(attrs(f)):(styleOf(pr,"rStyle")??ps??def);
+          Array.from(r.childNodes).forEach(c=>{if(c.localName==="t"&&mj)group.push(c);else if(c.localName!=="rPr")flush()})});
+        flush()});
+      if(changed)save("word/document.xml",doc);
+    }else{
+      const st=await read("xl/styles.xml");if(!st)return buf;
+      const fontsBox=all(st,"fonts")[0],fonts=fontsBox?all(fontsBox,"font").map(f=>MJ(attrs(all(f,"name")[0]))):[];
+      const xfsBox=all(st,"cellXfs")[0],xfs=xfsBox?all(xfsBox,"xf").map(x=>!!fonts[+x.getAttribute("fontId")]):[];
+      const sst=await read("xl/sharedStrings.xml"),items=sst?all(sst,"si"):[],done=new Set();
+      const fixItem=(item,cellMJ)=>{const runs=all(item,"r");
+        if(!runs.length){if(cellMJ){all(item,"t").forEach(t=>conv([t]));changed=true}return}
+        let group=[];const flush=()=>{if(group.length){conv(group);changed=true}group=[]};
+        runs.forEach(r=>{const f=all(r,"rFont")[0];if(f?MJ(attrs(f)):cellMJ)group.push(...all(r,"t"));else flush()});flush()};
+      for(const n of Object.keys(zip.files).filter(n=>/^xl\/worksheets\/[^/]+\.xml$/.test(n))){
+        const x=await read(n);let inline=false;
+        all(x,"c").forEach(c=>{const mj=!!xfs[+(c.getAttribute("s")||0)],type=c.getAttribute("t");
+          if(type==="s"){const i=+((all(c,"v")[0]||{}).textContent);if(items[i]&&!done.has(i)){done.add(i);fixItem(items[i],mj)}}
+          else if(type==="inlineStr"){const is=all(c,"is")[0];if(is){fixItem(is,mj);inline=true}}});
+        if(inline&&changed)save(n,x)}
+      if(changed&&sst)save("xl/sharedStrings.xml",sst);
+    }
+    return changed?zip.generateAsync({type:"arraybuffer"}):buf}
+  window.unbijoy=unbijoy;
+  ["readDocx","readDocxLoose","readXlsx","oldDocxRecs"].forEach(n=>{const old=window[n];if(old)window[n]=async buf=>old(await unbijoy(buf))});
+  const rows=window.anyRows;
+  if(rows)window.anyRows=async file=>{const b=await unbijoy(await file.arrayBuffer());return rows({name:file.name,arrayBuffer:async()=>b})};
+})();
+</script>
+<script>
+/* ফর্মে বহি নং দিলে (বা "অটো" চাপলে) পৃষ্ঠা ও সাল ক্রমিক নিজে বসে */
+(()=>{
+  function autoNumbers(){
+    const bk=$("book").value.trim();if(!bk)return;
+    const id=$("recordId").value,me=RECORDS.find(r=>r.id===id);
+    const others=RECORDS.filter(r=>r.id!==id&&(!me||(r.created||0)<(me.created||0)));
+    const tail=v=>toEn(v||"").replace(/\s/g,"").replace(/^\d+/,"");
+    const max=(list,k)=>list.reduce((m,r)=>Math.max(m,leadNum(r[k])),0);
+    const inBook=others.filter(r=>bkKey(r.book)===bkKey(bk));
+    $("page").value=setNum($("page").value.match(/^[0-9\u09E6-\u09EF]+/)?$("page").value:"01",max(inBook,"page")+1);
+    let cur=$("serial").value.trim();
+    if(!cur){const last=(inBook.length?inBook:others).slice().sort((a,b)=>(a.created||0)-(b.created||0)).pop();cur=last?last.serial:""}
+    if(leadNum(cur)>0)$("serial").value=setNum(cur,max(others.filter(r=>tail(r.serial)===tail(cur)),"serial")+1);
+  }
+  $("book").addEventListener("change",()=>setTimeout(autoNumbers,0));
+  const lab=document.querySelector('label[for="page"]')||$("page").closest("label")||$("page").parentNode.querySelector("label");
+  if(lab){const b=document.createElement("button");b.type="button";b.textContent="অটো";b.title="পৃষ্ঠা ও সাল ক্রমিক নিজে বসান";
+    b.style.cssText="margin-left:8px;padding:1px 10px;min-height:0;font-size:12px;border-radius:999px;background:var(--mint);color:var(--ink);border:1px solid var(--line)";
+    b.onclick=e=>{e.preventDefault();if(!$("book").value.trim()){toast("আগে বহি নং লিখুন");return}autoNumbers();toast("পৃষ্ঠা ও ক্রমিক বসানো হয়েছে, সংরক্ষণ চাপুন")};
+    lab.append(b)}
+})();
+</script>
+<script>
+/* এক চাপে: Word ফাইলে (ও রিসাইকেল বিনে) আছে কিন্তু রেজিস্টারে নেই, এমন তথ্য ফিরিয়ে আনা */
+(()=>{
+  const k=r=>toEn([r.husband,r.wife,r.serial,r.book].join("|")).normalize("NFC").replace(/\s+/g,"");
+  async function missing(){
+    const found=[];
+    async function walk(d,path,deep){for await(const [name,h] of d.entries()){
+      if(h.kind==="directory"){if(deep>0)await walk(h,path+name+"/",deep-1);continue}
+      if(!/\.docx$/i.test(name)||name.startsWith("~$"))continue;
+      try{const f=await h.getFile();(await oldDocxRecs(await f.arrayBuffer())).forEach(r=>found.push({r:fixedRec(r),from:path+name,t:f.lastModified}))}catch(_){}}}
+    if(HAS_DIR&&FS.dir&&FS.loaded&&await fsPerm(false))await walk(FS.dir,"",3);
+    found.sort((a,b)=>b.t-a.t);
+    lsGet(TRASH,[]).forEach(r=>found.unshift({r,from:"রিসাইকেল বিন"}));
+    const hid=lsGet(HIDE,{}),ids=new Set(RECORDS.map(r=>r.id)),keys=new Set(RECORDS.map(k));
+    const out=RECORDS.filter(r=>isHidden(r.id,hid)).map(r=>({r,from:"অ্যাপের তালিকা থেকে মোছা",hidden:true}));
+    found.forEach(x=>{const key=k(x.r);if((x.r.id&&ids.has(x.r.id))||keys.has(key))return;keys.add(key);if(x.r.id)ids.add(x.r.id);out.push(x)});
+    return out}
+  async function bring(x){
+    if(x.hidden){await setHidden(x.r.id,0);return}
+    const rec={id:x.r.id||uid(),created:x.r.created||Date.now(),updated:Date.now()};fields.forEach(f=>rec[f]=x.r[f]||"");
+    if(lsGet(TRASH,[]).some(t=>t.id===rec.id))makeRoom(rec);goneDel(rec.id);RECORDS.push(rec);addChangeLog("new",rec)}
+  async function open(){
+    if(HAS_DIR&&(!FS.dir||!FS.loaded||FS.readFail)){alert("আগে ফোল্ডারের ফাইল পড়া হতে দিন।");return}
+    const m=document.createElement("div");m.className="modal";m.id="wordBack";
+    const box=document.createElement("div");box.style.cssText="background:var(--paper);color:var(--ink);border-radius:16px;padding:18px;width:min(560px,92vw);max-height:84vh;overflow:auto;margin:auto";
+    const add=(parent,tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e};
+    add(box,"h3","মোছা তথ্য ফিরিয়ে আনুন");const note=add(box,"p","খোঁজা হচ্ছে…","muted"),list=add(box,"div");
+    const close=add(box,"button","বন্ধ করুন","secondary");close.type="button";close.onclick=()=>m.remove();
+    m.append(box);document.body.append(m);
+    const items=await missing();
+    note.textContent=items.length?`রেজিস্টারে নেই এমন ${toBn(items.length)}টি তথ্য পাওয়া গেছে। যেটা দরকার সেটার বোতাম চাপুন।`:"ফিরিয়ে আনার মতো কোনো তথ্য পাওয়া যায়নি।";
+    items.slice(0,100).forEach(x=>{const c=add(list,"div","","record");add(c,"strong",`${x.r.husband||"—"} ও ${x.r.wife||"—"}`);
+      add(c,"div",`ক্রমিক: ${x.r.serial||"—"} · বহি: ${x.r.book||"—"} · পৃষ্ঠা: ${x.r.page||"—"}`,"meta");add(c,"div",x.from,"meta");
+      const b=add(c,"button","ফিরিয়ে আনুন");b.type="button";
+      b.onclick=async()=>{b.disabled=true;await bring(x);writeAutoBackup();await renderRecords();refreshSerial();if(HAS_DIR)await pushNow();tgQueue();b.textContent="ফিরে এসেছে ✓"}})}
+  const btn=document.createElement("button");btn.type="button";btn.id="wordBackBtn";btn.textContent="♻️ মোছা তথ্য Word থেকে ফিরিয়ে আনুন";btn.onclick=open;
+  const near=[...document.querySelectorAll("button")].find(b=>b.textContent.includes("Word থেকে রেকর্ড ফিরিয়ে"));
+  if(near)near.after(btn);else $("recordList").before(btn);
+})();
+</script>
+<script>
+/* ---- রেজিস্টারে থেকে যাওয়া বিজয় লেখা ইউনিকোড করা ---- */
+(()=>{
+  const KEYS=["husband","husbandFather","husbandAddress","wife","wifeFather","wifeAddress","remarks"];
+  const bn=/[\u0980-\u09FF]/;
+  const bad=()=>RECORDS.filter(r=>KEYS.some(k=>r[k]&&window.bijoyLooksLike(r[k])));
+  const conv=v=>v&&!bn.test(v)&&/[A-Za-z†‡‰ˆ]/.test(v)?window.bijoyToUni(v):v;
+  let busy=false;
+  async function fix(){
+    if(busy)return;
+    const list=bad();if(!list.length)return;
+    const sample=list.slice(0,6).map(r=>(r.husband||"—")+"  →  "+conv(r.husband||"—")).join("\n");
+    if(!confirm(list.length+"টি রেকর্ডে বিজয় লেখা আছে। বাংলায় বদলাব?\n\n"+sample+"\n\nআগে Word ও Excel ফাইল বন্ধ করুন।"))return;
+    busy=true;
+    try{
+      if(HAS_DIR&&FS.dir){
+        const f=await getFileOpt(X_NAME);
+        if(f){const sub=await FS.dir.getDirectoryHandle("Backup",{create:true});
+          await writeTo(await sub.getFileHandle("before-bijoy-fix-"+Date.now()+".xlsx",{create:true}),f)}
+      }
+      list.forEach(r=>{KEYS.forEach(k=>{r[k]=conv(r[k])});r.updated=Date.now()});
+      renderRecords();
+      const res=await pushNow();
+      toast(!HAS_DIR||res.ok?"বাংলায় বদলানো হয়েছে ✓":"⚠ ফাইলে লেখা যায়নি: "+res.err);
+    }catch(e){alert("⚠ বদলানো যায়নি। Word ও Excel বন্ধ করে আবার চেষ্টা করুন।")}
+    finally{busy=false}
+  }
+  const btn=document.createElement("button");
+  btn.type="button";btn.id="bijoyFix";btn.className="primary hidden";btn.style.margin="8px 0";btn.onclick=fix;
+  $("recordList").before(btn);
+  const old=window.renderRecords;
+  window.renderRecords=async function(){
+    await old.apply(this,arguments);
+    const n=bad().length;btn.classList.toggle("hidden",!n);
+    btn.textContent="⚠ "+toBn(n)+"টি রেকর্ডের হিজিবিজি (বিজয়) লেখা ঠিক করুন";
+  };
+})();
+</script>
+
 </body></html>
