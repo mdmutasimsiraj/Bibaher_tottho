@@ -4,7 +4,7 @@ Dim sh, fso, dir, url, exe, cands, i
 Set sh = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
 dir = fso.GetParentFolderName(WScript.ScriptFullName)
-url = "file:///" & Replace(Replace(dir, "\", "/"), " ", "%20") & "/index.html"
+url = "file:///" & Replace(Replace(Replace(Replace(dir, "%", "%25"), "#", "%23"), "\", "/"), " ", "%20") & "/index.html"
 cands = Array( _
   sh.ExpandEnvironmentStrings("%ProgramFiles%\Google\Chrome\Application\chrome.exe"), _
   sh.ExpandEnvironmentStrings("%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe"), _
